@@ -72,34 +72,53 @@ const plane=new THREE.Plane(new THREE.Vector3(-1,0,0),-.2); // 환자 오른쪽 
 const HALF={'-1':new THREE.Plane(new THREE.Vector3(1,0,0),0),1:new THREE.Plane(new THREE.Vector3(-1,0,0),0)}; // side 값 -1은 환자 오른쪽, 1은 왼쪽을 숨김
 const sideName=d=>d<0?'오른쪽':'왼쪽';
 const dec=(b,C)=>new C(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);
-const M={}, LINE={}, RES={value:new THREE.Vector2(1,1)}, EDGE={value:new THREE.Color(1,1,1)}; let light=false;
-for(const k in S){const [p,f]=GEO[k],q=dec(p,Uint16Array),a=new Float32Array(q.length);
- for(let i=0;i<q.length;i++)a[i]=q[i]/65535*SP+LO[i%3];
- const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(a,3)); g.setIndex(new THREE.BufferAttribute(dec(f,Uint16Array),1)); g.computeVertexNormals();
+const M={}, LINE={}, FREE={}, RES={value:new THREE.Vector2(1,1)}, EDGE={value:new THREE.Color(1,1,1)}; let light=false;
+let count=0; function make(k,g){
  const m=new THREE.MeshStandardMaterial({color:S[k][3],roughness:.58,side:THREE.DoubleSide});
  m.userData.cap={value:0}; m.userData.glass={value:0}; // cap: 잘린 면을 단색으로 메움, glass: 가운데는 비치고 윤곽은 남는 반투명
  m.onBeforeCompile=s=>{s.uniforms.cap=m.userData.cap;s.uniforms.glass=m.userData.glass;s.uniforms.edge=EDGE;s.fragmentShader='uniform float cap,glass;uniform vec3 edge;\n'+s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n if(glass>.5){float e=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),1.8);gl_FragColor=vec4(mix(gl_FragColor.rgb,edge,e*.45),mix(.2,.9,e));}\n if(cap>.5&&!gl_FrontFacing)gl_FragColor=vec4(sRGBTransferOETF(vec4(diffuse*.62+emissive,1.)).rgb,opacity);');};
  if(WALL.includes(k)){m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=0;}
- M[k]=new THREE.Mesh(g,m); M[k].userData.k=k; scene.add(M[k]);
+ const o=new THREE.Mesh(g,m); o.userData.k=k; scene.add(o);
  // 반투명 구조의 바깥 윤곽선: 본체가 스텐실에 찍은 자리 밖으로 삐져나온 부분만 그림
- const n=Object.keys(M).length; m.stencilRef=n; m.stencilFunc=THREE.AlwaysStencilFunc; m.stencilZPass=m.stencilZFail=THREE.ReplaceStencilOp;
+ const n=++count; m.stencilRef=n; m.stencilFunc=THREE.AlwaysStencilFunc; m.stencilZPass=m.stencilZFail=THREE.ReplaceStencilOp;
  const l=new THREE.MeshBasicMaterial({color:0x8fe3ff,side:THREE.DoubleSide,transparent:true,depthWrite:false,stencilWrite:true,stencilRef:n,stencilFunc:THREE.NotEqualStencilFunc});
  l.onBeforeCompile=s=>{s.uniforms.res=RES;s.vertexShader='uniform vec2 res;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vec2 d=(projectionMatrix*vec4(normalMatrix*normal,0.)).xy*res; gl_Position.xy+=d/max(length(d),1e-5)*4./res*gl_Position.w;');};
- LINE[k]=new THREE.Mesh(g,l); LINE[k].visible=false; LINE[k].renderOrder=2*n+1; scene.add(LINE[k]);}
+ const e=new THREE.Mesh(g,l); e.visible=false; e.renderOrder=2*n+1; scene.add(e); return[o,e];}
+for(const k in S){const [p,f]=GEO[k],q=dec(p,Uint16Array),a=new Float32Array(q.length);
+ for(let i=0;i<q.length;i++)a[i]=q[i]/65535*SP+LO[i%3];
+ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(a,3)); g.setIndex(new THREE.BufferAttribute(dec(f,Uint16Array),1)); g.computeVertexNormals();
+ [M[k],LINE[k]]=make(k,g);}
+// 떼어 낸 조각: st.off['구조:쪽']에 옮긴 만큼을 둠. 쪽은 0 전체, -1 환자 오른쪽, 1 왼쪽. 원래 자리에는 옅은 윤곽(ghost)과 이어 주는 선(tie)을 남김
+const offKeys=(k,d)=>[k+':0',...(d?[k+':'+d]:[k+':-1',k+':1'])].filter(q=>q in st.off);
+function ballOf(k,d){const p=M[k].geometry.attributes.position,b=new THREE.Box3(),v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(!d||v.x*d>0)b.expandByPoint(v);}return b.getBoundingSphere(new THREE.Sphere());}
+function piece(q){if(FREE[q])return FREE[q];const [k,d]=q.split(':'),g=M[k].geometry,[o,line]=make(k,g),c=ballOf(k,+d).center;o.userData.d=+d;
+ const ghost=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,clipping:true,uniforms:{tint:{value:new THREE.Color()}},vertexShader:'#include <clipping_planes_pars_vertex>\nvarying vec3 n,v;void main(){\n#include <begin_vertex>\n#include <project_vertex>\n#include <clipping_planes_vertex>\nn=normalMatrix*normal;v=-mvPosition.xyz;}',fragmentShader:'#include <clipping_planes_pars_fragment>\nuniform vec3 tint;varying vec3 n,v;void main(){\n#include <clipping_planes_fragment>\nfloat e=pow(1.-min(1.,abs(dot(normalize(n),normalize(v)))),2.);gl_FragColor=vec4(tint,mix(.05,.7,e));}'})),
+ tie=new THREE.Line(new THREE.BufferGeometry().setFromPoints([c,c]),new THREE.LineDashedMaterial({dashSize:.25,gapSize:.18,transparent:true,opacity:.75,depthTest:false}));ghost.renderOrder=tie.renderOrder=400;tie.frustumCulled=false;scene.add(ghost,tie);
+ return FREE[q]={k,d:+d,o,line,ghost,tie,c,clip:[]};}
+const moveClip=(P,v)=>{const Q=P.clone();Q.constant-=P.normal.dot(v);return Q;};
+// 조각을 옮긴 자리에 둠. 자르기와 좌우 숨기기는 조각에 붙어 함께 움직임
+function place(q){const f=FREE[q],v=new THREE.Vector3(...st.off[q]);f.o.position.copy(v);f.line.position.copy(v);f.o.updateMatrixWorld();const cl=f.clip.map(P=>moveClip(P,v));f.o.material.clippingPlanes=f.line.material.clippingPlanes=cl;
+ const p=f.tie.geometry.attributes.position;p.setXYZ(1,f.c.x+v.x,f.c.y+v.y,f.c.z+v.z);p.needsUpdate=true;f.tie.computeLineDistances();}
 // 상태: hidden, faded(프리셋이 흐리게 둔 뼈), glass(사용자가 반투명으로 둔 구조), cut, sel, iso, trans
-let st, motion=null, hist=[]; const NORMAL=()=>({hidden:['skin',...NERVE],faded:[...BONE],glass:[],cut:false,sel:null,at:0,side:{},iso:false,trans:false});
+let st, motion=null, hist=[]; const NORMAL=()=>({hidden:['skin',...NERVE],faded:[...BONE],glass:[],cut:false,sel:null,at:0,side:{},iso:false,trans:false,off:{}});
 const save=()=>{hist.push(JSON.stringify(st)); if(hist.length>60)hist.shift();};
 const vis=k=>st.iso&&st.sel?k===st.sel:!st.hidden.includes(k);
 const semi=k=>st.faded.includes(k)||st.glass.includes(k);
 const faded=k=>semi(k)||!!(st.trans&&st.sel&&k!==st.sel);
 function apply(){ untag(); plane.constant=st.hidden.includes('n_tri')?-.2:-.06;
- for(const k in M){const o=M[k],m=o.material,f=faded(k),dim=st.trans&&st.sel&&k!==st.sel; o.visible=vis(k); m.transparent=f; m.userData.glass.value=!dim&&(st.glass.includes(k)||k===st.sel&&f)?1:0; m.opacity=f?(dim?(k==='skin'?.03:.07):.16):1; m.depthWrite=!f; const on=m.userData.glass.value>0; o.renderOrder=on?2*m.stencilRef:f?1:0; m.stencilWrite=on; LINE[k].visible=on&&o.visible; const cl=[st.cut&&plane,HALF[st.side[k]]].filter(Boolean); LINE[k].material.clippingPlanes=cl; LINE[k].material.color.setHex(k===st.sel?(light?0xc85f00:0xffb84d):light?0x0a6fa8:0x8fe3ff);
-  m.clippingPlanes=cl; m.userData.cap.value=(st.cut||st.side[k]&&MID.includes(k))&&!/^(s_|tube|tear|ostium|mucosa|nasopharynx|oropharynx|hypopharynx)/.test(k)?1:0; if(m.polygonOffset)m.polygonOffsetUnits=st.cut?-250:0; m.color.setHex(k===st.sel?0xff9f1c:S[k][3]); if(light&&f&&k!==st.sel)m.color.multiplyScalar(.3); m.emissive.setHex(k===st.sel?0x4a2600:0); m.needsUpdate=true;}
+ const dress=(k,o,line,seen,f,cl)=>{const m=o.material,dim=st.trans&&st.sel&&k!==st.sel; o.visible=seen; m.transparent=f; m.userData.glass.value=!dim&&(st.glass.includes(k)||k===st.sel&&f)?1:0; m.opacity=f?(dim?(k==='skin'?.03:.07):.16):1; m.depthWrite=!f; const on=m.userData.glass.value>0; o.renderOrder=on?2*m.stencilRef:f?1:0; m.stencilWrite=on; line.visible=on&&o.visible; line.material.clippingPlanes=cl; line.material.color.setHex(k===st.sel?(light?0xc85f00:0xffb84d):light?0x0a6fa8:0x8fe3ff);
+  m.clippingPlanes=cl; m.userData.cap.value=(st.cut||st.side[k]&&MID.includes(k))&&!/^(s_|tube|tear|ostium|mucosa|nasopharynx|oropharynx|hypopharynx)/.test(k)?1:0; if(m.polygonOffset)m.polygonOffsetUnits=st.cut?-250:0; m.color.setHex(k===st.sel?0xff9f1c:S[k][3]); if(light&&f&&k!==st.sel)m.color.multiplyScalar(.3); m.emissive.setHex(k===st.sel?0x4a2600:0); m.needsUpdate=true;};
+ for(const k in M)dress(k,M[k],LINE[k],vis(k)&&!(k+':0' in st.off),faded(k),[st.cut&&plane,HALF[st.side[k]],...[-1,1].map(d=>k+':'+d in st.off&&HALF[d])].filter(Boolean));
+ for(const q in st.off)piece(q);
+ for(const q in FREE){const f=FREE[q],{k,d}=f,seen=q in st.off&&vis(k)&&!(d&&st.side[k]===d); f.o.visible=f.line.visible=f.ghost.visible=f.tie.visible=seen; if(!seen)continue;
+  f.clip=[st.cut&&plane,d?HALF[-d]:HALF[st.side[k]]].filter(Boolean); dress(k,f.o,f.line,true,st.glass.includes(k)||!!(st.trans&&st.sel&&k!==st.sel),f.clip); place(q);
+  f.ghost.visible=f.tie.visible=!st.iso; f.ghost.material.clippingPlanes=f.clip; f.ghost.material.uniforms.tint.value.setHex(S[k][3]).multiplyScalar(light?.55:1); f.tie.material.color.setHex(light?0x5a554c:0xd8d4cc);}
+ $('#free').hidden=!Object.keys(st.off).length;
  if(st.motion&&!motion)motion=createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow}); if(motion)motion.sync(st.motion,{vis,light,sel:st}); if(st.motion)LINE.inferior.visible=LINE.skin.visible=false;
  document.querySelectorAll('#list li[data-k]').forEach(li=>{const k=li.dataset.k; li.classList.toggle('sel',k===st.sel); li.classList.toggle('off',!vis(k)); const e=li.querySelector('.eye'); e.textContent=vis(k)?'숨김':'표시';});
  const s=st.sel&&S[st.sel]; $('#card').hidden=!s;
  if(s){$('#nm').textContent=s[1];$('#tx').replaceChildren(...s[4].map(t=>{const l=document.createElement('li');l.textContent=bi(t);return l;}));$('#src').textContent=[s[5]!=='해부학 보충'&&'Part5 강의: '+s[5],PDF[st.sel]&&'감기약 강의록: PDF '+PDF[st.sel]+'쪽'].filter(Boolean).join('\n')||'강의에 없는 해부학 보충';$('#mo').textContent=bi(s[6]||'');}
- $('#hide').textContent=s&&byside(st.sel)&&st.at?sideName(st.at)+' 숨기기':'숨기기'; for(const b of['trans','iso','hide','center'])$('#'+b).disabled=!s; $('#trans').setAttribute('aria-pressed',st.trans);$('#iso').setAttribute('aria-pressed',st.iso);$('#cut').setAttribute('aria-pressed',st.cut);$('#cut').disabled=!!st.motion;$('#undo').disabled=!hist.length; $('#flow').hidden=st.iso||!['n_tri','n_para','n_sym'].every(vis); stage.classList.toggle('low',!$('#flow').hidden&&!!s); document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===st.sel)); draw();}
+ $('#hide').textContent=s&&byside(st.sel)&&st.at?sideName(st.at)+' 숨기기':'숨기기'; for(const b of['trans','iso','hide','center'])$('#'+b).disabled=!s; $('#pull').disabled=!s||!!st.motion; $('#pull').textContent=s&&offKeys(st.sel,st.at).length?'제자리로':'떼어 내기'; $('#trans').setAttribute('aria-pressed',st.trans);$('#iso').setAttribute('aria-pressed',st.iso);$('#cut').setAttribute('aria-pressed',st.cut);$('#cut').disabled=!!st.motion;$('#undo').disabled=!hist.length; $('#flow').hidden=st.iso||!['n_tri','n_para','n_sym'].every(vis); stage.classList.toggle('low',!$('#flow').hidden&&!!s); document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===st.sel)); draw();}
 let queued=0; function draw(){if(!queued)queued=requestAnimationFrame(()=>{queued=0;R.render(scene,cam);});}
 let anim=0; const slow=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function fly(pos,tar,ms=450){cancelAnimationFrame(anim);const p0=cam.position.clone(),t0=ctl.target.clone(),d0=p0.clone().sub(t0),d1=pos.clone().sub(tar),s0=new THREE.Spherical().setFromVector3(d0),s1=new THREE.Spherical().setFromVector3(d1),b=performance.now();
@@ -120,7 +139,7 @@ const byside=k=>!MID.includes(k)&&!st.side[k];
 function hideSide(k,d){if(d&&!st.side[k])st.side[k]=d;else{st.hidden=[...without(st.hidden,k),k];delete st.side[k];} st.sel=null;st.iso=st.trans=false;}
 const seek=k=>{const li=document.querySelector(`#list li[data-k=${k}]`),L=$('#list');L.scrollTop=li.offsetTop-L.clientHeight/2;};
 function select(k,go,d=0){st.at=d; if(k&&!vis(k)){save();st.iso=false;st.hidden=st.hidden.filter(h=>h!==k);} st.sel=k; if(k&&go&&!st.iso)st.trans=true; if(!k){st.iso=st.trans=false;} apply(); if(k)seek(k); if(go&&k)center();}
-function center(){const g=M[st.sel].geometry;g.computeBoundingSphere();const b=g.boundingSphere.clone();if(st.cut)b.center.x=Math.min(b.center.x,-.8);view(cam.position.clone().sub(ctl.target),b.center,Math.max(9,b.radius*5.2));}
+function center(){const g=M[st.sel].geometry;g.computeBoundingSphere();const q=offKeys(st.sel,st.at)[0],b=q?ballOf(st.sel,+q.split(':')[1]):g.boundingSphere.clone();if(q)b.center.add(V(...st.off[q]));else if(st.cut)b.center.x=Math.min(b.center.x,-.8);view(cam.position.clone().sub(ctl.target),b.center,Math.max(9,b.radius*5.2));}
 // 고르기: 잘린 쪽과 반투명 구조는 뒤로 미룸
 const ray=new THREE.Raycaster(); let dn;
 let hold; const moved=e=>Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5;
@@ -129,17 +148,35 @@ R.domElement.addEventListener('pointerdown',e=>{clearTimeout(hold);cancelAnimati
 R.domElement.addEventListener('pointermove',e=>{if(dn&&moved(e))clearTimeout(hold);});
 R.domElement.addEventListener('pointercancel',()=>{clearTimeout(hold);dn=null;});
 R.domElement.addEventListener('pointerup',e=>{clearTimeout(hold);if(!dn||moved(e))return;if(e.button===2)return menuAt(e.clientX,e.clientY);if(e.button)return;const k=pick(hits(e.clientX,e.clientY));select(k,false,k?sideAt(e.clientX,e.clientY,k):0);});
+// 떼어 내기: 처음에는 화면 바깥쪽으로 조금 빼 두고, 그다음부터는 끄는 만큼 움직임
+function pull(k,d){if(st.side[k]&&!MID.includes(k))d=-st.side[k];save();if(!d)for(const q of offKeys(k,0))delete st.off[q];const c=ballOf(k,d).center,z=cam.position.clone().sub(ctl.target),r=z.length();z.normalize();const v=c.clone().sub(ctl.target);v.addScaledVector(z,-v.dot(z));if(v.length()<.5)v.set(1,0,0).applyQuaternion(cam.quaternion);
+ v.setLength(r*.07);const w=c.clone().add(v).project(cam);if(Math.abs(w.y)>.75||Math.abs(w.x)>.85)v.set(w.x>0?-1:1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(r*.07); // 화면 밖으로 나가면 옆으로 뺌
+ const q=k+':'+d;st.off[q]=v.toArray();st.sel=k;st.at=d;apply();
+ // 다른 구조에 가려지면 보일 때까지 보는 사람 쪽으로 당김
+ for(let i=0;i<12&&!clear(q);i++){v.addScaledVector(z,Math.min(2,r*.05));st.off[q]=v.toArray();place(q);}draw();}
+function clear(q){const f=FREE[q],p=M[f.k].geometry.attributes.position,b=R.domElement.getBoundingClientRect(),L=[];for(let i=0;i<p.count;i++){const v=V(p.getX(i),p.getY(i),p.getZ(i));if((!f.d||v.x*f.d>0)&&f.clip.every(P=>P.distanceToPoint(v)>0))L.push(v);}
+ let n=0,t=0;for(let j=0;j<7&&L.length;j++){const w=L[Math.floor((j+.5)*L.length/7)].add(f.o.position).project(cam);ray.setFromCamera(new THREE.Vector2(w.x,w.y),cam);const h=cast().find(c=>c.q||!faded(c.k));t++;if(!h||h.q===q)n++;}return n>=t*.7;}
+function putBack(L){save();for(const q of L)delete st.off[q];apply();}
+let drag=null; const spot=e=>{const r=R.domElement.getBoundingClientRect();aim(Math.min(r.right,Math.max(r.left,e.clientX)),Math.min(r.bottom,Math.max(r.top,e.clientY)));};
+const grab=(x,y)=>{if(!Object.keys(st.off).length)return null;aim(x,y);const h=cast().find(q=>q.q||!faded(q.k));return h?.q?h:null;};
+const drop=()=>{if(!drag)return;const m=drag.m;drag=null;ctl.enabled=true;R.domElement.style.cursor='';if(m)apply();};
+// 화면을 돌리는 조작보다 먼저 받아서, 조각을 누르면 화면은 돌지 않게 함
+stage.addEventListener('pointerdown',e=>{if(drag)return drop();if(e.target!==R.domElement||e.button||!e.isPrimary)return;const h=grab(e.clientX,e.clientY);if(!h)return;ctl.enabled=false;const n=cam.getWorldDirection(new THREE.Vector3());drag={q:h.q,p:h.p,v:new THREE.Vector3(...st.off[h.q]),f:new THREE.Plane().setFromNormalAndCoplanarPoint(n,h.p),m:false};R.domElement.style.cursor='grabbing';try{R.domElement.setPointerCapture(e.pointerId);}catch{}},true);
+stage.addEventListener('pointermove',e=>{if(!drag||!e.isPrimary)return;if(!dn)return drop();if(!drag.m){if(!moved(e))return;save();drag.m=true;}spot(e);const p=ray.ray.intersectPlane(drag.f,new THREE.Vector3());if(p){st.off[drag.q]=p.sub(drag.p).add(drag.v).toArray();place(drag.q);draw();}});
+for(const n of['pointerup','pointercancel'])stage.addEventListener(n,drop);
+let hq=0; R.domElement.addEventListener('pointermove',e=>{if(drag||e.buttons||e.pointerType==='touch'||hq||!Object.keys(st.off).length)return;hq=requestAnimationFrame(()=>{hq=0;if(!drag)R.domElement.style.cursor=grab(e.clientX,e.clientY)?'grab':'';});});
 function aim(x,y){const r=R.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),cam);}
 function hits(x,y){const v=st.motion&&motion.name(ray,aim,x,y); aim(x,y);
- const h=cast().map(q=>q.k); if(!st.motion)return [...new Set(h)];
+ const c=cast(),h=c.map(q=>q.k); if(!st.motion)return Object.assign([...new Set(h)],{free:c.filter(q=>q.q).map(q=>q.k)});
  const last=['mucosa','skin'],top=['n_sym','n_para','n_tri','inferior','vocal','epiglottis']; return [...new Set([...(v?['inferior']:[]),...top.filter(k=>h.includes(k)),...h.filter(k=>!last.includes(k)),...last.filter(k=>h.includes(k))])];}
 // 지금 보이는 부분만 맞힘 (숨긴 쪽과 잘린 쪽은 제외)
-function cast(){const o=Object.values(M).filter(q=>q.visible); if(st.motion){o.push(...motion.solid.filter(q=>q.visible)); if(motion.faceOn())o.push(motion.face);}
- return ray.intersectObjects(o,false).map(q=>({k:q.object.userData.k,x:q.point.x})).filter(q=>(!st.cut||q.x<plane.constant)&&!(st.side[q.k]*q.x>0));}
+function cast(){const o=[...Object.values(M),...Object.values(FREE).map(f=>f.o)].filter(q=>q.visible); if(st.motion){o.push(...motion.solid.filter(q=>q.visible)); if(motion.faceOn())o.push(motion.face);}
+ return ray.intersectObjects(o,false).map(({object:o,point:p})=>({k:o.userData.k,d:o.userData.d,q:o.userData.d===undefined?'':o.userData.k+':'+o.userData.d,x:p.x-o.position.x,p}))
+  .filter(q=>(!st.cut||q.x<plane.constant)&&!(st.side[q.k]*q.x>0)&&(q.q?!q.d||q.d*q.x>0:!(q.k+':'+(q.x<0?-1:1) in st.off)));}
 const sideAt=(x,y,k)=>{aim(x,y);const q=cast().find(q=>q.k===k);return q?q.x<0?-1:1:0;};
 // 움직임 화면에서만 있는 구조(혈관, 공기 등)의 이름
 const partAt=(x,y,k)=>st.motion&&(motion.name(ray,aim,x,y)||!/^n_/.test(k)&&(motion.air(ray)||motion.room(ray)))||'';
-const pick=h=>st.motion?h[0]||null:h.find(k=>!st.trans&&!faded(k))||h[0]||null;
+const pick=h=>st.motion?h[0]||null:h.find(k=>!st.trans&&(!faded(k)||h.free?.includes(k)&&!st.glass.includes(k)))||h[0]||null;
 // 이름표: 켜 두면 마우스를 올린 구조의 이름만 표시
 const tag=$('#tag'); let tags=false, over=null, tq=0;
 const untag=()=>{over=null;tag.hidden=true;};
@@ -164,12 +201,13 @@ function openMenu(k,h,x,y,part){
   const hide=(t,e)=>item(t,act(()=>hideSide(k,e)));
   if(byside(k)){for(const e of d?[d]:[-1,1])hide(sideName(e)+'만 숨기기',e); hide('좌우 모두 숨기기',0);}
   else{hide('숨기기',0); if(d&&!st.side[k])hide(sideName(d)+' 절반만 숨기기',d);}
+  if(!st.motion){const L=offKeys(k,d); if(L.length)item('제자리로',()=>putBack(L)); if(!(k+':0' in st.off)&&!(d&&L.length)){if(byside(k)){for(const e of d?[d]:[-1,1])if(!(k+':'+e in st.off))item(sideName(e)+'만 떼어 내기',()=>pull(k,e)); item('좌우 모두 떼어 내기',()=>pull(k,0));}else if(!L.length)item('떼어 내기',()=>pull(k,0));}}
   item(st.iso?'다른 구조도 다시 보기':'이것만 보기',()=>$('#iso').click());
   item(st.trans?'주변 투명 끄기':'주변 투명',()=>$('#trans').click());
   item('가운데로',center);
   item(`${g} 모두 숨기기`,act(()=>{st.hidden=[...new Set([...st.hidden,...mates])];drop();}));
   over(without(h,k));
- }else{head('화면'); if(hist.length)item('되돌리기',()=>$('#undo').click()); if(!st.motion)item(st.cut?'자르기 끄기':'반으로 자르기',()=>$('#cut').click());
+ }else{head('화면'); if(hist.length)item('되돌리기',()=>$('#undo').click()); if(Object.keys(st.off).length)item('떼어 낸 구조 모두 제자리로',()=>$('#home').click()); if(!st.motion)item(st.cut?'자르기 끄기':'반으로 자르기',()=>$('#cut').click());
   if(st.glass.length)item('반투명 모두 끄기',act(()=>{st.glass=[];}));
   if(!st.motion&&(st.hidden.length||halves.length)){head('숨긴 구조'); item('모두 다시 보기',act(()=>{st.hidden=[];st.side={};st.iso=false;})); showHalves(); for(const q of st.hidden)item(S[q][1],act(()=>{st.hidden=without(st.hidden,q);st.iso=false;}),S[q][3]);}}
  if(st.motion){const MOTION=MOVE[st.motion],b=MOTION.filter(q=>st.hidden.includes(q)); if(b.length||st.parts.length||halves.length){head('숨긴 구조'); item('모두 다시 보기',act(()=>{st.hidden=without(st.hidden,...MOTION);st.parts=[];st.side={};st.iso=false;})); showHalves(); for(const q of st.parts)item(q,act(()=>{st.parts=without(st.parts,q);})); for(const q of b)item(S[q][1],act(()=>{st.hidden=without(st.hidden,q);st.iso=false;}),S[q][3]);}}
@@ -190,6 +228,7 @@ try{if(localStorage.getItem('nolist'))setList(false);}catch{}
 $('#trans').onclick=()=>{save();st.trans=!st.trans;apply();};
 $('#iso').onclick=()=>{save();st.iso=!st.iso;apply();if(st.iso)center();};
 $('#hide').onclick=()=>{save();hideSide(st.sel,byside(st.sel)?st.at:0);apply();};
+$('#pull').onclick=()=>{const L=offKeys(st.sel,st.at);if(L.length)putBack(L);else pull(st.sel,byside(st.sel)?st.at:0);}; $('#home').onclick=()=>putBack(Object.keys(st.off));
 $('#center').onclick=center; $('#cut').onclick=()=>{save();st.cut=!st.cut;apply();};
 $('#undo').onclick=()=>{st=JSON.parse(hist.pop());document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',false));apply();};
 document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>preset(b.dataset.pre));
