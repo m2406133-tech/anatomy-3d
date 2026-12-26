@@ -184,7 +184,7 @@ const L=$('#list'); let g0; for(const k in S){const s=S[k]; if(s[0]!==g0){g0=s[0
  const li=document.createElement('li');li.dataset.k=k;const a=document.createElement('button');a.className='nm';a.style.setProperty('--c','#'+s[3].toString(16).padStart(6,'0'));a.textContent=s[1];a.onclick=()=>select(k,true);
  const e=document.createElement('button');e.className='eye';e.setAttribute('aria-label',s[1]+' 표시 전환');e.onclick=()=>{save();const v=vis(k);st.iso=false;delete st.side[k];st.hidden=v?[...st.hidden,k]:st.hidden.filter(h=>h!==k);if(v&&st.sel===k){st.sel=null;st.trans=false;}apply();};li.oncontextmenu=v=>{v.preventDefault();openMenu(k,[],v.clientX,v.clientY);};li.append(a,e);L.append(li);}
 // 구조 목록 숨기기: 화면 크기는 아래 ResizeObserver가 맞춤. 다시 켜면 고른 구조나 보던 자리로 돌아감
-let top0=0; function setList(v){if(!v)top0=L.scrollTop;L.hidden=!v;document.body.classList.toggle('wide',!v);const b=$('#side');b.textContent=v?'목록 숨기기':'목록 보기';b.setAttribute('aria-expanded',v);if(v){if(st.sel)seek(st.sel);else L.scrollTop=top0;}}
+let top0=0; function setList(v){if(!v)top0=L.scrollTop;L.hidden=!v;document.body.classList.toggle('wide',!v);const b=$('#side');b.title=v?'목록 숨기기':'목록 보기';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',v);if(v){if(st.sel)seek(st.sel);else L.scrollTop=top0;}}
 $('#side').onclick=()=>{const v=L.hidden;setList(v);try{localStorage.setItem('nolist',v?'':1);}catch{}};
 try{if(localStorage.getItem('nolist'))setList(false);}catch{}
 $('#trans').onclick=()=>{save();st.trans=!st.trans;apply();};
