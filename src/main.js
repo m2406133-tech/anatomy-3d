@@ -60,7 +60,7 @@ const THROAT=['oropharynx','hypopharynx','t_tub','t_ling','tongue','epiglottis',
 const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','n_tri','n_med','n_para',...SINUS,...WAY]}; // 움직임 화면(코막힘, 콧물)에 쓰는 구조
 const MID=['septum',...PHAR,'adenoid','t_ling','tongue','palate','epiglottis','larynx','trachea','n_med','n_pons','vomer','b_ethmoid','b_sphenoid','b_frontal','b_mandible','b_hyoid','skin']; // 가운데에 하나만 있는 구조
 const NERVE=Object.keys(S).filter(k=>k.startsWith('n_'));
-const $=q=>document.querySelector(q), stage=$('#stage');
+const $=q=>document.querySelector(q), stage=$('#stage'), PHONE=matchMedia('(max-width:700px),(max-height:500px)'); // page.html의 휴대폰 조건과 같아야 함
 const R=new THREE.WebGLRenderer({antialias:true,stencil:true}); R.localClippingEnabled=true; R.setPixelRatio(Math.min(devicePixelRatio,2)); stage.prepend(R.domElement);
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x121315);
 const cam=new THREE.PerspectiveCamera(28,1,.5,300); scene.add(cam);
@@ -115,7 +115,7 @@ function apply(){ untag(); plane.constant=st.hidden.includes('n_tri')?-.2:-.06;
   f.clip=[st.cut&&plane,d?HALF[-d]:HALF[st.side[k]]].filter(Boolean); dress(k,f.o,f.line,true,st.glass.includes(k)||!!(st.trans&&st.sel&&k!==st.sel),f.clip); place(q);
   f.tie.visible=!st.iso; f.ghost.material.clippingPlanes=f.clip; f.ghost.material.uniforms.tint.value.setHex(S[k][3]).multiplyScalar(light?.55:1); f.tie.material.color.setHex(light?0x5a554c:0xd8d4cc);}
  {const L=Object.keys(st.off),w=L.some(waits);$('#free').hidden=!L.length;$('#free').classList.toggle('wait',w);$('#free span').textContent=w?L.some(q=>waits(q)&&st.mir.includes(q.split(':')[0]))?'주황색 구조를 한쪽만 끌면 좌우가 양옆으로 벌어집니다. ':'주황색 구조를 끌면 떨어져 나옵니다. ':'떼어 낸 구조를 끌면 그 구조만 움직입니다. ';$('#home').hidden=L.every(waits);}
- if(st.motion&&!motion)motion=createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow}); if(motion)motion.sync(st.motion,{vis,light,sel:st}); if(st.motion)LINE.inferior.visible=LINE.skin.visible=false;
+ if(st.motion&&!motion)motion=createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHONE}); if(motion)motion.sync(st.motion,{vis,light,sel:st}); if(st.motion)LINE.inferior.visible=LINE.skin.visible=false;
  document.querySelectorAll('#list li[data-k]').forEach(li=>{const k=li.dataset.k; li.classList.toggle('sel',k===st.sel); li.classList.toggle('off',!vis(k)); const e=li.querySelector('.eye'); e.textContent=vis(k)?'숨김':'표시';});
  const s=st.sel&&S[st.sel]; $('#card').hidden=!s;
  if(s){$('#nm').textContent=s[1];$('#tx').replaceChildren(...s[4].map(t=>{const l=document.createElement('li');l.textContent=bi(t);return l;}));$('#src').textContent=[s[5]!=='해부학 보충'&&'Part5 강의: '+s[5],PDF[st.sel]&&'감기약 강의록: PDF '+PDF[st.sel]+'쪽'].filter(Boolean).join('\n')||'강의에 없는 해부학 보충';$('#mo').textContent=bi(s[6]||'');}
@@ -125,7 +125,7 @@ let anim=0; const slow=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function fly(pos,tar,ms=450){cancelAnimationFrame(anim);const p0=cam.position.clone(),t0=ctl.target.clone(),d0=p0.clone().sub(t0),d1=pos.clone().sub(tar),s0=new THREE.Spherical().setFromVector3(d0),s1=new THREE.Spherical().setFromVector3(d1),b=performance.now();
  let dt=s1.theta-s0.theta; dt=Math.atan2(Math.sin(dt),Math.cos(dt));
  const go=n=>{let u=slow?1:Math.min(1,Math.max(0,(n-b)/ms));u=u*u*(3-2*u);ctl.target.lerpVectors(t0,tar,u);const s=new THREE.Spherical(s0.radius+(s1.radius-s0.radius)*u,s0.phi+(s1.phi-s0.phi)*u,s0.theta+dt*u);cam.position.setFromSpherical(s).add(ctl.target);ctl.update();draw();if(u<1)anim=requestAnimationFrame(go);};go(b);}
-const V=(x,y,z)=>new THREE.Vector3(x,y,z), fit=()=>Math.max(1,1.05/cam.aspect);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z), fit=()=>Math.max(1,1.05*stage.clientHeight/stage.clientWidth); // 화면 구성이 바뀐 직후에도 맞도록 실제 크기로 계산
 const view=(d,t,r)=>fly(t.clone().add(d.normalize().multiplyScalar(r*fit())),t);
 const PRE={sinus(){st=NORMAL();st.hidden.push('mucosa','palate');st.faded.push(...PHAR,'tongue');view(V(-.75,.08,1),V(0,155.2,4),45);},
  inside(){st=NORMAL();st.hidden=['cartilage',...NERVE];st.faded=[];st.cut=true;view(V(1,.03,.12),V(0,154.2,4.2),38);},
@@ -134,12 +134,12 @@ const PRE={sinus(){st=NORMAL();st.hidden.push('mucosa','palate');st.faded.push(.
  motion(n='motion'){st=NORMAL();st.motion=n;st.parts=[];st.hidden=Object.keys(S).filter(k=>!MOVE[n].includes(k));st.faded=['inferior','septum','vomer'];if(!tags)$('#tags').click();},
  runny(){PRE.motion('runny');},
  bone(){st=NORMAL();st.faded=[];view(V(-.5,.08,1),V(0,155.5,4),50);}};
-function preset(n){if(st)save();PRE[n]();document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pre===n));apply();if(st.motion)motion.start();}
+function preset(n){if(st)save();$('#motion').hidden=!(n in MOVE);PRE[n]();document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pre===n));apply();if(st.motion)motion.start();}
 // 좌우로 있는 구조는 한쪽씩 숨김. 나머지 한쪽까지 숨기면 전체 숨김
 const byside=k=>!MID.includes(k)&&!st.side[k];
 function hideSide(k,d){if(d&&!st.side[k])st.side[k]=d;else{st.hidden=[...without(st.hidden,k),k];delete st.side[k];} st.sel=null;st.iso=st.trans=false;}
 const seek=k=>{const li=document.querySelector(`#list li[data-k=${k}]`),L=$('#list');L.scrollTop=li.offsetTop-L.clientHeight/2;};
-function select(k,go,d=0){st.at=d; forget(Object.keys(st.off).filter(q=>waits(q)&&q.split(':')[0]!==k)); if(k&&!vis(k)){save();st.iso=false;st.hidden=st.hidden.filter(h=>h!==k);} st.sel=k; if(k&&go&&!st.iso)st.trans=true; if(!k){st.iso=st.trans=false;} apply(); if(k)seek(k); if(go&&k)center();}
+function select(k,go,d=0){st.at=d; forget(Object.keys(st.off).filter(q=>waits(q)&&q.split(':')[0]!==k)); if(k&&!vis(k)){save();st.iso=false;st.hidden=st.hidden.filter(h=>h!==k);} if(k!==st.sel)$('footer').scrollLeft=0; st.sel=k; if(k&&go&&!st.iso)st.trans=true; if(!k){st.iso=st.trans=false;} apply(); if(k)seek(k); if(go&&k)center();}
 function center(){const g=M[st.sel].geometry;g.computeBoundingSphere();const L=offKeys(st.sel,st.at),two=L.length>1,q=two?st.sel+':0':L[0],b=q?ballOf(st.sel,+q.split(':')[1]):g.boundingSphere.clone();if(two)for(const e of L){const v=V(...st.off[e]);b.center.addScaledVector(v,.5);b.radius=Math.max(b.radius,ballOf(st.sel,0).radius+Math.abs(v.x));}else if(q)b.center.add(V(...st.off[q]));else if(st.cut)b.center.x=Math.min(b.center.x,-.8);view(cam.position.clone().sub(ctl.target),b.center,Math.max(9,b.radius*5.2));}
 // 고르기: 잘린 쪽과 반투명 구조는 뒤로 미룸
 const ray=new THREE.Raycaster(); let dn;
@@ -222,12 +222,16 @@ menu.addEventListener('keydown',e=>{const b=[...menu.querySelectorAll('button')]
 addEventListener('pointerdown',e=>{if(!menu.contains(e.target))shut();},true); addEventListener('keydown',e=>{if(e.key==='Escape')shut();}); addEventListener('resize',shut); R.domElement.addEventListener('wheel',shut,{passive:true});
 // 목록
 const L=$('#list'); let g0; for(const k in S){const s=S[k]; if(s[0]!==g0){g0=s[0];const h=document.createElement('li');h.className='grp';h.textContent=g0;L.append(h);}
- const li=document.createElement('li');li.dataset.k=k;const a=document.createElement('button');a.className='nm';a.style.setProperty('--c','#'+s[3].toString(16).padStart(6,'0'));a.textContent=s[1];a.onclick=()=>select(k,true);
+ const li=document.createElement('li');li.dataset.k=k;const a=document.createElement('button');a.className='nm';a.style.setProperty('--c','#'+s[3].toString(16).padStart(6,'0'));a.textContent=s[1];a.onclick=()=>{if(PHONE.matches)setList(false);select(k,true);};
  const e=document.createElement('button');e.className='eye';e.setAttribute('aria-label',s[1]+' 표시 전환');e.onclick=()=>{save();const v=vis(k);st.iso=false;delete st.side[k];st.hidden=v?[...st.hidden,k]:st.hidden.filter(h=>h!==k);if(v&&st.sel===k){st.sel=null;st.trans=false;}apply();};li.oncontextmenu=v=>{v.preventDefault();openMenu(k,[],v.clientX,v.clientY);};li.append(a,e);L.append(li);}
 // 구조 목록 숨기기: 화면 크기는 아래 ResizeObserver가 맞춤. 다시 켜면 고른 구조나 보던 자리로 돌아감
-let top0=0; function setList(v){if(!v)top0=L.scrollTop;L.hidden=!v;document.body.classList.toggle('wide',!v);const b=$('#side');b.title=v?'목록 숨기기':'목록 보기';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',v);if(v){if(st.sel)seek(st.sel);else L.scrollTop=top0;}}
-$('#side').onclick=()=>{const v=L.hidden;setList(v);try{localStorage.setItem('nolist',v?'':1);}catch{}};
-try{if(localStorage.getItem('nolist'))setList(false);}catch{}
+let top0=0; function setList(v){if(!v)top0=L.scrollTop;L.hidden=!v;document.body.classList.toggle('wide',!v);const b=$('#side');b.title=v?'목록 숨기기':'목록 보기';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',v);if(v){if(st?.sel)seek(st.sel);else L.scrollTop=top0;}}
+$('#side').onclick=()=>{const v=L.hidden;setList(v);if(!PHONE.matches)try{localStorage.setItem('nolist',v?'':1);}catch{}};
+// 휴대폰에서는 목록이 모델 위에 뜨므로 닫힌 채로 시작하고, 구조를 고르거나 모델을 만지면 닫음
+const listFor=()=>{let no='';try{no=localStorage.getItem('nolist');}catch{}setList(!PHONE.matches&&!no);};
+PHONE.addEventListener('change',listFor);listFor();stage.addEventListener('pointerdown',()=>{if(PHONE.matches&&!L.hidden)setList(false);});
+$('#card').onclick=()=>{if(PHONE.matches)select(null);};
+const fold=(b,box)=>{$(b).onclick=()=>$(b).setAttribute('aria-expanded',$(box).classList.toggle('open'));};fold('#info','#motion');fold('#help','footer');
 $('#trans').onclick=()=>{save();st.trans=!st.trans;apply();};
 $('#iso').onclick=()=>{save();st.iso=!st.iso;apply();if(st.iso)center();};
 $('#hide').onclick=()=>{save();hideSide(st.sel,byside(st.sel)?st.at:0);apply();};

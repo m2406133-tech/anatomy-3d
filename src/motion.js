@@ -19,7 +19,7 @@ runny:[
 const AIR=['오른쪽 공기(Air)','왼쪽 공기(Air)'];
 export const WAY=['cartilage','mucosa','middle','nasopharynx','palate','tongue','oropharynx','hypopharynx','epiglottis','larynx','vocal','trachea']; // 숨이 지나가는 길과 위치를 잡아 주는 혀
 export const SINUS=['s_max','ostium']; // 콧물 화면에만 쓰는 부비동. 비강샘이 있는 곳
-export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow}){
+export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHONE}){
  const $=q=>document.querySelector(q), root=new THREE.Group(); scene.add(root); root.visible=false;
  let run=false,STEP=STEPS.motion; // run: 콧물 움직임
  const G=M.inferior.geometry,B=G.attributes.position.array.slice(),N0=G.attributes.normal.array.slice();
@@ -238,9 +238,13 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow}){
  // 코막힘과 콧물 사이를 바꿈
  function mode(r){run=r;STEP=STEPS[r?'runny':'motion'];s=0;cur=null;play=auto=false;goal=null;btn.forEach((b,i)=>{b.textContent=(i+1)+' '+STEP[i][0];});$('#rng').setAttribute('aria-label',(r?'콧물':'코막힘')+' 진행');document.querySelectorAll('#motion [data-m]').forEach(e=>{e.hidden=e.dataset.m!==(r?'runny':'motion');});}
  function show(){const n=stepOf();$('#rng').value=s*100;$('#rng').setAttribute('aria-valuetext',STEP[n-1][0]);$('#play').textContent=play?'멈춤':s>=4?'처음부터 재생':'재생';$('#breath').textContent=breath?'숨 멈추기':'숨 쉬기';$('#prev').disabled=s<=0;$('#next').disabled=s>=4;if(n!==cur){cur=n;btn.forEach((b,i)=>b.setAttribute('aria-pressed',i===n-1));$('#say').textContent=bi(STEP[n-1][1]);$('#ref').textContent='근거: '+STEP[n-1][2];}}
+ // 휴대폰: 문구 길이가 단계마다 달라도 모델 화면의 크기가 바뀌지 않게, 가장 긴 문구의 높이를 비워 둠
+ function reserve(){const p=$('#say'),t=p.textContent;p.style.minHeight='';if(!PHONE.matches||$('#motion').hidden)return;let h=0;for(const q of STEP){p.textContent=bi(q[1]);h=Math.max(h,p.offsetHeight);}p.textContent=t;p.style.minHeight=h+'px';}
+ addEventListener('resize',reserve);
  function set(x){s=x;if(auto&&x>0){auto=false;look(true,1500);}shape();beat(time);untag();show();draw();}
  function jump(i){play=false;breath=!slow;if(slow)return set(i);goal=i;show();}
- function look(c,ms){const w=cam.aspect>1.2;if(run){const t=V(w?.6:0,w?154.6:153.6,w?3.6:4.6);return fly(t.clone().addScaledVector(V(-1,.05,.45).normalize(),(w?30:32)*fit()),t,ms);}const t=c?O.clone().addScaledVector(RT,w?.6:0).addScaledVector(UP,w?-.3:-.45):V(w?1.2:0,152.6,w?3.6:5.5);fly(t.clone().addScaledVector(c?back:V(-1,.08,.8).normalize(),(c?7.6:44)*fit()),t,ms);}
+ function look(c,ms){if(PHONE.matches){const t=c?O.clone():V(0,154.6,4.6),r=c?7.6:run?32:33;return fly(t.clone().addScaledVector(c?back:(run?V(-1,.05,.45):V(-1,.08,.8)).normalize(),r*fit()),t,ms);} // 휴대폰에서는 설명판이 모델을 가리지 않으므로 가운데에 맞춤
+  const w=cam.aspect>1.2;if(run){const t=V(w?.6:0,w?154.6:153.6,w?3.6:4.6);return fly(t.clone().addScaledVector(V(-1,.05,.45).normalize(),(w?30:32)*fit()),t,ms);}const t=c?O.clone().addScaledVector(RT,w?.6:0).addScaledVector(UP,w?-.3:-.45):V(w?1.2:0,152.6,w?3.6:5.5);fly(t.clone().addScaledVector(c?back:V(-1,.08,.8).normalize(),(c?7.6:44)*fit()),t,ms);}
  function tick(now){if(!on)return;const dt=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;if(breath)time+=dt;
   let x=s;if(goal!==null){const v=dt*Math.max(.7,Math.abs(goal-s)*.9);x=Math.abs(goal-s)<=v?goal:s+Math.sign(goal-s)*v;if(x===goal)goal=null;}
   else if(play){if(hold>0)hold-=dt;else{x=s+dt/3;if(Math.floor(x)>Math.floor(s)){x=Math.floor(x);hold=2.5;}if(x>=4){x=4;play=false;}}}
@@ -251,9 +255,9 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow}){
  // 막대를 끌면 끈 만큼만 숨을 쉼 (한 단계에 9초어치). 뒤로 끌면 거꾸로
  $('#rng').oninput=e=>{play=breath=false;goal=null;const x=e.target.value/100;time+=(x-s)*9;set(x);};
  $('#breath').onclick=()=>{breath=!breath;if(!breath)play=false;show();};
- for(const n of['pointerdown','wheel'])stage.addEventListener(n,()=>{auto=false;},{passive:true});
+ for(const n of['pointerdown','wheel'])for(const e of[stage,$('#motion')])e.addEventListener(n,()=>{if(e===stage||!PHONE.matches)auto=false;},{passive:true});
  return{part,solid:[...way,shell],face:ghost.children[0],faceOn:()=>ghost.visible,
-  start(){cur=null;play=auto=false;breath=!slow;goal=null;set(0);auto=!run;look(false,450);},
+  start(){cur=null;play=auto=false;breath=!slow;goal=null;set(0);reserve();auto=!run;look(false,450);},
   sync(v,{vis,light,sel}){const swap=v&&run!==(v==='runny')||!btn[0].textContent;if(swap)mode(v==='runny');v=!!v;root.visible=v;for(const k of['n_tri','n_med']){const m=M[k].material;m.vertexColors=v;m.needsUpdate=true;if(v&&sel.sel!==k)m.color.setHex(0xffffff);}$('#motion').hidden=!v;for(const k of['n_sym','n_para']){const m=M[k].material;m.vertexColors=v;m.needsUpdate=true;const g=M[k].geometry,p=g.attributes.position;p.array.set(g.userData[v?'small':'big']);p.needsUpdate=true;if(v&&sel.sel!==k)m.color.setHex(0xffffff);}dark.value=light?1:0;
    if(v){const off=k=>sel.side[k]||0;hid=sel.parts;shell.visible=vis('inferior');shell.material.uniforms.gone.value=off('inferior');for(const w of way){const k=w.userData.k,u=w.material.uniforms;w.visible=vis(k);M[k].visible=false;u.gone.value=off(k);u.a.value=sel.sel===k?1.9:sel.trans&&sel.sel?.25:k==='mucosa'?.5:k==='s_max'?1.2:k==='tongue'?2.2:1;}ves.visible=!sel.iso||sel.sel==='inferior';tis.visible=run&&ves.visible&&vis('inferior');for(const m of tis2){m.visible=run&&ves.visible&&vis(m.userData.k);m.material.uniforms.gone.value=off(m.userData.k);}wet.forEach(m=>{m.visible=run&&ves.visible;});room.visible=!sel.iso||sel.sel==='mucosa';room.material.uniforms.off.value.fromArray([0,1].flatMap(i=>[-1,1].map(x=>+sel.parts.includes(part(regName(i,x))))));room.material.uniforms.cut.value.set(...[-1,1].map(x=>+sel.parts.includes(part(regName(2,x)))));ghost.visible=vis('skin');air.visible=!sel.iso;ghost.children[1].material.uniforms.gone.value=off('skin');ghost.userData.pre.clippingPlanes=off('skin')?[new THREE.Plane(V(-off('skin'),0,0),0)]:[];M.inferior.visible=M.skin.visible=false;if(!on){on=true;prev=performance.now();set(s);raf=requestAnimationFrame(tick);}else if(swap)set(0);
     for(const o of ves.children)o.layers.set(!!o.userData.run!==run||sel.parts.includes(part(nameOf(o)))?1:0);}
