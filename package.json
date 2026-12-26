@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"build":"esbuild src/main.js --bundle --minify --format=iife --charset=utf8 --outfile=src/app.js --log-level=warning && cd src && node pack.mjs ../index.html","test":"node test/run.mjs"},"dependencies":{"three":"0.187.0"},"devDependencies":{"esbuild":"0.28.1","playwright-core":"^1.55.0"}}
