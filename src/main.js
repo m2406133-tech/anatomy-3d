@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LO,SP,GEO} from './geo.js';
-import {createMotion,WAY} from './motion.js';
+import {createMotion,WAY,SINUS} from './motion.js';
 import {bi} from './names.js';
 // id: [group, 이름, 영문, 색, 설명[], 출처, 모식 여부]
 const S={
@@ -57,7 +57,7 @@ const PDF={s_max:'10, 79, 86',s_front:'79',s_eth:'79, 85',s_sph:'79',ostium:'84,
 const BONE=Object.keys(S).filter(k=>k.startsWith('b_')||k==='vomer'||k==='teeth');
 const PHAR=['nasopharynx','oropharynx','hypopharynx'], WALL=['mucosa',...PHAR]; // 얇은 벽
 const THROAT=['oropharynx','hypopharynx','t_tub','t_ling','tongue','epiglottis','larynx','vocal','trachea','b_mandible','b_hyoid'];
-const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','n_tri','n_med','n_para',...WAY]}; // 움직임 화면(코막힘, 콧물)에 쓰는 구조
+const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','n_tri','n_med','n_para',...SINUS,...WAY]}; // 움직임 화면(코막힘, 콧물)에 쓰는 구조
 const MID=['septum',...PHAR,'adenoid','t_ling','tongue','palate','epiglottis','larynx','trachea','n_med','n_pons','vomer','b_ethmoid','b_sphenoid','b_frontal','b_mandible','b_hyoid','skin']; // 가운데에 하나만 있는 구조
 const NERVE=Object.keys(S).filter(k=>k.startsWith('n_'));
 const $=q=>document.querySelector(q), stage=$('#stage');
