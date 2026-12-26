@@ -57,7 +57,7 @@ const PDF={s_max:'10, 79, 86',s_front:'79',s_eth:'79, 85',s_sph:'79',ostium:'84,
 const BONE=Object.keys(S).filter(k=>k.startsWith('b_')||k==='vomer'||k==='teeth');
 const PHAR=['nasopharynx','oropharynx','hypopharynx'], WALL=['mucosa',...PHAR]; // 얇은 벽
 const THROAT=['oropharynx','hypopharynx','t_tub','t_ling','tongue','epiglottis','larynx','vocal','trachea','b_mandible','b_hyoid'];
-const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','n_tri','n_med','n_para',...SINUS,...WAY]}; // 움직임 화면(코막힘, 콧물)에 쓰는 구조
+const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','tear','n_tri','n_med','n_pons','n_para',...SINUS,...WAY]}; // 움직임 화면(코막힘, 콧물)에 쓰는 구조
 const MID=['septum',...PHAR,'adenoid','t_ling','tongue','palate','epiglottis','larynx','trachea','n_med','n_pons','vomer','b_ethmoid','b_sphenoid','b_frontal','b_mandible','b_hyoid','skin']; // 가운데에 하나만 있는 구조
 const NERVE=Object.keys(S).filter(k=>k.startsWith('n_'));
 const $=q=>document.querySelector(q), stage=$('#stage'), PHONE=matchMedia('(max-width:700px),(max-height:500px)'); // page.html의 휴대폰 조건과 같아야 함
@@ -131,7 +131,7 @@ const PRE={sinus(){st=NORMAL();st.hidden.push('mucosa','palate');st.faded.push(.
  inside(){st=NORMAL();st.hidden=['cartilage',...NERVE];st.faded=[];st.cut=true;view(V(1,.03,.12),V(0,154.2,4.2),38);},
  nerve(){st=NORMAL();st.hidden=['skin','cartilage','septum','mucosa','nasopharynx','palate','ostium','tear','tube','ear','adenoid','tonsil','s_max','s_front','s_eth','s_sph',...THROAT];st.cut=true;view(V(1,.06,.3),V(-1,155.6,2.8),29);},
  face(){st=NORMAL();st.hidden=[...NERVE];st.faded=[];view(V(-.5,.08,1),V(0,155.5,4),50);},
- motion(n='motion'){st=NORMAL();st.motion=n;st.parts=[];st.hidden=Object.keys(S).filter(k=>!MOVE[n].includes(k));st.faded=['inferior','septum','vomer'];if(!tags)$('#tags').click();},
+ motion(n='motion'){st=NORMAL();st.motion=n;st.parts=[];st.hidden=Object.keys(S).filter(k=>!MOVE[n].includes(k));st.faded=['inferior','septum','vomer','tear'];if(!tags)$('#tags').click();},
  runny(){PRE.motion('runny');},
  bone(){st=NORMAL();st.faded=[];view(V(-.5,.08,1),V(0,155.5,4),50);}};
 function preset(n){if(st)save();$('#motion').hidden=!(n in MOVE);PRE[n]();document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pre===n));apply();if(st.motion)motion.start();}
