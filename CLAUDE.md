@@ -7,7 +7,7 @@
 - 설치: `npm ci`, `npx playwright-core install chromium --with-deps`(검사용 크롬. 이미 있으면 `CHROME=경로`)
 - 만들기: `npm run build` (`src/` → `index.html`)
 - 검사: `npm test`, 일부만: `node test/run.mjs steps breath`. 결과는 `test/out/`
-- 화면 찍기: `node test/run.mjs shot runny 300 r 3 light` (움직임, 단계 0~400, 방향 r l f u d, 확대 횟수, 밝은 배경)
+- 화면 찍기: `node test/run.mjs shot runny 300 r 3 light` (움직임, 단계 0~400, 콧물은 0~500, 방향 r l f u d, 확대 횟수, 밝은 배경)
 
 `index.html`은 직접 고치지 않는다. `src/`를 고치고 다시 만든다. 검사는 오류 유무만 판정하므로, 모양이 바뀌면 반드시 화면을 찍어 눈으로 확인한다.
 
@@ -15,7 +15,7 @@
 
 - `src/motion.js`: 움직임 두 가지. `STEPS`(단계 문구와 근거), `shape()`(단계 `s`에 따른 모양), `beat()`(시간에 따라 움직이는 것), `run`(true이면 콧물, false이면 코막힘)
   - 코막힘: 혈관, 시누소이드, 평활근, 교감신경, 끈적한 콧물 `STK`
-  - 콧물: 삼차신경과 부교감신경의 신호 `glow`(지나가는 길 `NW`), 재채기 중추 `CEN`, 눈물샘 `LG`와 눈물 `TR`, 약 단계의 뇌혈관과 혈액뇌장벽 `BBB`, 1세대 약 `D1`과 `D3`, 2세대 약 `D2`, 점막하샘 `GL`, 맑은 콧물 `MU`(오른쪽), `ML`(왼쪽), 콧물 막 `film`과 `wet`, 콧물 길 `TO`
+  - 콧물: 삼차신경과 부교감신경의 신호 `glow`(지나가는 길 `NW`), 재채기 중추 `CEN`, 눈물샘 `LG`와 눈물 `TR`, 약 단계의 뇌혈관과 혈액뇌장벽 `BBB`, 1세대 약 `D1`과 `D3`, 2세대 약 `D2`, 며칠 뒤 단계의 술잔세포 `GC`와 뮤신 `GM`과 사이토카인 `CY`(`goblet`), 점막하샘 `GL`, 맑은 콧물 `MU`(오른쪽), `ML`(왼쪽), 콧물 막 `film`과 `wet`, 콧물 길 `TO`
   - 공통: 공기 띠 `ROAD`와 `bands`, 코 바닥과 코 안뜰 `room`, 숨 `flow`
 - `src/main.js`: 구조 목록 `S`, 강의 내용, 메뉴, 화면 구성 `PRE`, 움직임별 구조 `MOVE`
 - `src/names.js`: 한국어(영어) 표기. `src/page.html`: 화면 틀과 설명
