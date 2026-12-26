@@ -88,17 +88,17 @@ for(const k in S){const [p,f]=GEO[k],q=dec(p,Uint16Array),a=new Float32Array(q.l
  for(let i=0;i<q.length;i++)a[i]=q[i]/65535*SP+LO[i%3];
  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(a,3)); g.setIndex(new THREE.BufferAttribute(dec(f,Uint16Array),1)); g.computeVertexNormals();
  [M[k],LINE[k]]=make(k,g);}
-// 떼어 낸 조각: st.off['구조:쪽']에 옮긴 만큼을 둠. 쪽은 0 전체, -1 환자 오른쪽, 1 왼쪽. 원래 자리에는 옅은 윤곽(ghost)과 이어 주는 선(tie)을 남김
+// 떼어 낸 조각: st.off['구조:쪽']에 옮긴 만큼을 둠. 쪽은 0 전체, -1 환자 오른쪽, 1 왼쪽. 아직 붙어 있을 때만 윤곽(ghost)을 비쳐 보이고, 떨어진 뒤에는 원래 자리와 이어 주는 선(tie)만 남김
 const offKeys=(k,d)=>[k+':0',...(d?[k+':'+d]:[k+':-1',k+':1'])].filter(q=>q in st.off);
 function ballOf(k,d){const p=M[k].geometry.attributes.position,b=new THREE.Box3(),v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(!d||v.x*d>0)b.expandByPoint(v);}return b.getBoundingSphere(new THREE.Sphere());}
 function piece(q){if(FREE[q])return FREE[q];const [k,d]=q.split(':'),g=M[k].geometry,[o,line]=make(k,g),c=ballOf(k,+d).center;o.userData.d=+d;
- const ghost=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,clipping:true,uniforms:{tint:{value:new THREE.Color()},a:{value:1}},vertexShader:'#include <clipping_planes_pars_vertex>\nvarying vec3 n,v;void main(){\n#include <begin_vertex>\n#include <project_vertex>\n#include <clipping_planes_vertex>\nn=normalMatrix*normal;v=-mvPosition.xyz;}',fragmentShader:'#include <clipping_planes_pars_fragment>\nuniform vec3 tint;uniform float a;varying vec3 n,v;void main(){\n#include <clipping_planes_fragment>\nfloat e=pow(1.-min(1.,abs(dot(normalize(n),normalize(v)))),2.);gl_FragColor=vec4(tint,mix(.05,.7,e)*a);}'})),
+ const ghost=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide,clipping:true,uniforms:{tint:{value:new THREE.Color()}},vertexShader:'#include <clipping_planes_pars_vertex>\nvarying vec3 n,v;void main(){\n#include <begin_vertex>\n#include <project_vertex>\n#include <clipping_planes_vertex>\nn=normalMatrix*normal;v=-mvPosition.xyz;}',fragmentShader:'#include <clipping_planes_pars_fragment>\nuniform vec3 tint;varying vec3 n,v;void main(){\n#include <clipping_planes_fragment>\nfloat e=pow(1.-min(1.,abs(dot(normalize(n),normalize(v)))),2.);gl_FragColor=vec4(tint,mix(.05,.7,e));}'})),
  tie=new THREE.Line(new THREE.BufferGeometry().setFromPoints([c,c]),new THREE.LineDashedMaterial({dashSize:.25,gapSize:.18,transparent:true,opacity:.75,depthTest:false}));ghost.renderOrder=tie.renderOrder=400;tie.frustumCulled=false;scene.add(ghost,tie);
  return FREE[q]={k,d:+d,o,line,ghost,tie,c,clip:[]};}
 const moveClip=(P,v)=>{const Q=P.clone();Q.constant-=P.normal.dot(v);return Q;};
 // 조각을 옮긴 자리에 둠. 자르기와 좌우 숨기기는 조각에 붙어 함께 움직임
 function place(q){const f=FREE[q],v=new THREE.Vector3(...st.off[q]);f.o.position.copy(v);f.line.position.copy(v);f.o.updateMatrixWorld();const cl=f.clip.map(P=>moveClip(P,v));f.o.material.clippingPlanes=f.line.material.clippingPlanes=cl;
- const p=f.tie.geometry.attributes.position;p.setXYZ(1,f.c.x+v.x,f.c.y+v.y,f.c.z+v.z);p.needsUpdate=true;f.tie.computeLineDistances();}
+ const p=f.tie.geometry.attributes.position;p.setXYZ(1,f.c.x+v.x,f.c.y+v.y,f.c.z+v.z);p.needsUpdate=true;f.tie.computeLineDistances();f.ghost.visible=waits(q)&&!st.iso;}
 // 상태: hidden, faded(프리셋이 흐리게 둔 뼈), glass(사용자가 반투명으로 둔 구조), cut, sel, iso, trans
 let st, motion=null, hist=[]; const NORMAL=()=>({hidden:['skin',...NERVE],faded:[...BONE],glass:[],cut:false,sel:null,at:0,side:{},iso:false,trans:false,off:{}});
 const save=()=>{hist.push(JSON.stringify(st)); if(hist.length>60)hist.shift();};
@@ -112,7 +112,7 @@ function apply(){ untag(); plane.constant=st.hidden.includes('n_tri')?-.2:-.06;
  for(const q in st.off)piece(q);
  for(const q in FREE){const f=FREE[q],{k,d}=f,seen=q in st.off&&vis(k)&&!(d&&st.side[k]===d); f.o.visible=f.line.visible=f.ghost.visible=f.tie.visible=seen; if(!seen)continue;
   f.clip=[st.cut&&plane,d?HALF[-d]:HALF[st.side[k]]].filter(Boolean); dress(k,f.o,f.line,true,st.glass.includes(k)||!!(st.trans&&st.sel&&k!==st.sel),f.clip); place(q);
-  f.ghost.visible=f.tie.visible=!st.iso; f.ghost.material.depthTest=!waits(q); f.ghost.material.uniforms.a.value=waits(q)?1:.3; /* 떼고 난 자리는 옅게 */ f.ghost.material.clippingPlanes=f.clip; f.ghost.material.uniforms.tint.value.setHex(S[k][3]).multiplyScalar(light?.55:1); f.tie.material.color.setHex(light?0x5a554c:0xd8d4cc);}
+  f.tie.visible=!st.iso; f.ghost.material.clippingPlanes=f.clip; f.ghost.material.uniforms.tint.value.setHex(S[k][3]).multiplyScalar(light?.55:1); f.tie.material.color.setHex(light?0x5a554c:0xd8d4cc);}
  {const L=Object.keys(st.off),w=L.some(waits);$('#free').hidden=!L.length;$('#free').classList.toggle('wait',w);$('#free span').textContent=w?'주황색 구조를 끌면 떨어져 나옵니다. ':'떼어 낸 구조를 끌면 그 구조만 움직입니다. ';$('#home').hidden=L.every(waits);}
  if(st.motion&&!motion)motion=createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow}); if(motion)motion.sync(st.motion,{vis,light,sel:st}); if(st.motion)LINE.inferior.visible=LINE.skin.visible=false;
  document.querySelectorAll('#list li[data-k]').forEach(li=>{const k=li.dataset.k; li.classList.toggle('sel',k===st.sel); li.classList.toggle('off',!vis(k)); const e=li.querySelector('.eye'); e.textContent=vis(k)?'숨김':'표시';});
