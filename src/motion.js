@@ -11,7 +11,7 @@ const STEPS={motion:[
 ['결과','점막이 부풀어 공기길이 좁아지고, 한쪽 코만 막힙니다. 여기에 끈적한 콧물이 차면 완전히 막힌 느낌이 듭니다.','Part5 1강, 교재 12쪽. 감기약 강의록 PDF 22, 23쪽'],
 ['약','비충혈제거제가 혈관을 다시 수축시켜 공기길을 넓힙니다. 시험에서 확인된 효과는 크지 않습니다. 끈적한 콧물에는 점액 조절제를 따로 씁니다.','Part5 2강, 감기약 강의록 PDF 21, 22쪽. 줄어든 정도는 임의로 그렸습니다.']],
 runny:[
-['평소','점막하샘의 분비물이 만든 얇은 점액층이 해로운 물질(유해균이나 나쁜 물질)을 붙잡습니다. 섬모가 움직이면서 이 점액을 목 쪽으로 보냅니다. 앞으로 흐르는 콧물은 없습니다.','Part5 1강, 2강, 교재 8, 13쪽'],
+['평소','점막하샘의 분비물이 만든 얇은 점액층이 들숨에 들어온 해로운 물질(유해균이나 나쁜 물질)을 붙잡습니다. 섬모가 움직이면서 이 점액을 목 쪽으로 보냅니다. 앞으로 흐르는 콧물은 없습니다.','Part5 1강, 2강, 교재 8, 13쪽'],
 ['자극','코로 들어온 감기 바이러스(Virus)가 섬모의 움직임을 따라 비인두로 가서 늘어나고, 앞쪽 비갑개로도 퍼집니다. 여기서 생긴 염증(Inflammation)이 삼차신경을 자극하고, 그 신호가 뇌로 갑니다.','Part5 1강, 교재 8, 10쪽. 감기약 강의록 PDF 16, 17쪽. 감기에서는 히스타민이 아니라 키닌이 늘어납니다(감기약 강의록 PDF 17쪽).'],
 ['반사','뇌를 거쳐 부교감신경이 흥분하고, 그 신호가 코의 분비샘을 자극합니다.','Part5 1강, 교재 10쪽. 감기약 강의록 PDF 16쪽'],
 ['콧물','분비샘에서 맑은 콧물이 많이 나옵니다. 주로 비강샘에서, 일부는 점막하샘에서 나옵니다. 앞으로는 코 바닥과 코 안뜰을 지나 콧구멍 밖으로, 뒤로는 비인두를 지나 목으로 흐릅니다. 감기 초반의 콧물이며, 며칠 지나면 끈적해집니다.','Part5 1강, 2강, 교재 9, 10, 13, 20쪽. 감기약 강의록 PDF 16~18쪽'],
@@ -138,11 +138,12 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
   // 콧물 막: 목이나 코 바닥에서 다른 콧물과 합쳐지는 곳까지 얇은 띠로 이어 줌
   const q=e.W[e.n],i=e.way.reduce((m,p,j)=>p.distanceToSquared(q)<e.way[m].distanceToSquared(q)?j:m,0);e.join=i/120;e.film=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(e.way.slice(0,i+1)),90,.04,8),new THREE.MeshBasicMaterial({color:0x9df0ea,transparent:true,opacity:.35,depthWrite:false}));e.film.renderOrder=63;e.film.userData.t='맑은 콧물';e.film.userData.run=true;e.film.frustumCulled=false;ves.add(e.film);}
  const NU=mu(NG.length);
- // 해로운 물질: 평소에 점액층이 붙잡아 내보내는 유해균(막대)과 나쁜 물질(알갱이) (교재 13쪽). 감기의 기전이 아니므로 평소 단계에만 보임. 들숨에 들어와 하비갑개 안쪽 면의 점액에 붙고, 점액과 같은 빠르기로 목으로 감. 20초에 한 번씩 되풀이하고, 절반씩 10초 어긋나게 함
+ // 해로운 물질: 평소에 점액층이 붙잡아 내보내는 유해균(막대)과 나쁜 물질(알갱이) (교재 13쪽). 감기의 기전이 아니므로 평소 단계에만 보임. 들숨에 들어와 하비갑개 안쪽 면의 점액에 붙고, 점액과 같은 빠르기로 목으로 감. 20초에 한 번씩 되풀이하고, 절반씩 10초 어긋나게 함. 평소 단계가 시작된 들숨(rest0)부터 들어오므로 길의 중간에서 갑자기 나타나지 않음
  const HN=6,HARM=[];for(const x of[-1,1])for(const kind of[0,1]){const g=kind?new THREE.CapsuleGeometry(.5,1.5,6,12):new THREE.IcosahedronGeometry(1,0),im=(g,m,o)=>{const q=new THREE.InstancedMesh(g,m,HN);q.frustumCulled=false;q.renderOrder=o;q.userData={t:'해로운 물질',run:true,left:x>0};ves.add(q);return q;};
   const m=im(g,new THREE.MeshStandardMaterial({color:kind?0x5f6f12:0x5a3216,emissive:kind?0x5f6f12:0x5a3216,emissiveIntensity:.35,roughness:.7,flatShading:!kind,transparent:true}),66),h=im(g.clone().scale(1.3,kind?1.16:1.3,1.3),new THREE.MeshBasicMaterial({color:0xfff1c9,side:THREE.BackSide,transparent:true}),65),coat=im(new THREE.SphereGeometry(1.75,16,12),new THREE.MeshBasicMaterial({color:0x9df0ea,transparent:true,opacity:.5,depthWrite:false}),64);h.instanceMatrix=m.instanceMatrix;HARM.push({x,kind,m,h,coat,st:[]});}
  const inhale=(x,dy,to)=>new THREE.CatmullRomCurve3([[.57,152.6,11.6],[.56,153.9,10.9],[.55,155,10.25],[.5,155.75,9.6],[.42,156.15,8.8],[.33,156.3,8.05],[.25,156.35,7.2]].map(([a,y,z])=>V(x*a,y+dy,z)).concat(to)); // 들숨에 콧구멍으로 들어와 점액에 닿는 길
- const harmful=time=>{const pr=1-ss(.02,.14,s),size=Math.min(.115,Math.max(.045,cam.position.distanceTo(ctl.target)*.0058));for(const H of HARM){for(const q of[H.m,H.h,H.coat])q.visible=pr>0;if(!pr)continue;for(let i=0;i<HN;i++){const n=2*i+H.kind,a=(n*.618)%1,t=(time+10*(i%2))%20-.1-2.6*a,W=H.x<0?GL[n%3].way[0]:LW[n%3],f0=.05+.2*((n*.382)%1),u=t/2,f=f0+.06*(t-2);let k=1;
+ let rest0=slow?-Infinity:Infinity; // 평소 단계의 첫 들숨이 시작된 시각. Infinity이면 아직 시작하지 않음
+ const harmful=time=>{const pr=rest0===Infinity?0:1-ss(.02,.14,s),clk=rest0===-Infinity?time+20:time-rest0,size=Math.min(.115,Math.max(.045,cam.position.distanceTo(ctl.target)*.0058));for(const H of HARM){for(const q of[H.m,H.h,H.coat])q.visible=pr>0;if(!pr)continue;for(let i=0;i<HN;i++){const n=2*i+H.kind,a=(n*.618)%1,c=clk-10*(i%2),t=c<0?-1:c%20-.1-2.1*a,W=H.x<0?GL[n%3].way[0]:LW[n%3],f0=.05+.2*((n*.382)%1),u=t/2,f=f0+.06*(t-2);let k=1;
    const at=f=>{const x=Math.min(1,f)*120,j=Math.min(119,Math.floor(x));return W[j].clone().lerp(W[j+1],x-j);};
    if(u<1){D.position.copy(inhale(H.x,(a-.5)*.2,at(f0)).getPoint(Math.max(0,u)));k=Math.min(1,Math.max(0,u*8));}else{D.position.copy(at(f));k=Math.min(1,Math.max(0,(1-f)*12));}
    const z=size*pr*k+.0001;D.rotation.set(n*1.7+Math.min(u,1)*5,n*2.3,n+Math.min(u,1)*4);D.scale.setScalar(z);D.updateMatrix();H.m.setMatrixAt(i,D.matrix);D.scale.setScalar(u<1?.0001:z*Math.min(1,.4+(u-1)*2));D.updateMatrix();H.coat.setMatrixAt(i,D.matrix);H.st[i]=u<1?'들숨에 들어옴':D.position.z<3.9?'점액에 붙잡힌 채 비인두를 지나 목으로 넘어감':'점액에 붙잡혀 목 쪽으로 옮겨짐';}
@@ -281,23 +282,24 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
  // 휴대폰: 문구 길이가 단계마다 달라도 모델 화면의 크기가 바뀌지 않게, 가장 긴 문구의 높이를 비워 둠
  function reserve(){const p=$('#say'),t=p.textContent;p.style.minHeight='';if(!PHONE.matches||$('#motion').hidden)return;let h=0;for(const q of STEP){p.textContent=bi(q[1]);h=Math.max(h,p.offsetHeight);}p.textContent=t;p.style.minHeight=h+'px';}
  addEventListener('resize',reserve);
- function set(x){if(run&&!s&&x>0&&x<=1&&!slow)time=Math.ceil(time/10)*10+.72+x*9;/* 바이러스가 들숨에 들어오도록 자극 단계는 들숨이 시작될 때 시작함 */s=x;if(auto&&x>0){auto=false;look(true,1500);}shape();beat(time);untag();show();draw();}
+ function set(x){if(run&&!s&&x>0&&x<=1&&!slow){const t=Math.ceil(time/10)*10+.72+x*9;rest0+=t-time;time=t;}/* 바이러스가 들숨에 들어오도록 자극 단계는 들숨이 시작될 때 시작함 */s=x;if(s>.14&&!slow)rest0=Infinity;if(auto&&x>0){auto=false;look(true,1500);}shape();beat(time);untag();show();draw();}
  function jump(i){play=false;breath=!slow;if(slow)return set(i);goal=i;show();}
  function look(c,ms){if(PHONE.matches){const t=c?O.clone():V(0,154.6,4.6),r=c?7.6:run?32:33;return fly(t.clone().addScaledVector(c?back:(run?V(-1,.05,.45):V(-1,.08,.8)).normalize(),r*fit()),t,ms);} // 휴대폰에서는 설명판이 모델을 가리지 않으므로 가운데에 맞춤
   const w=cam.aspect>1.2;if(run){const t=V(w?.6:0,w?154.6:153.6,w?3.6:4.6);return fly(t.clone().addScaledVector(V(-1,.05,.45).normalize(),(w?30:32)*fit()),t,ms);}const t=c?O.clone().addScaledVector(RT,w?.6:0).addScaledVector(UP,w?-.3:-.45):V(w?1.2:0,152.6,w?3.6:5.5);fly(t.clone().addScaledVector(c?back:V(-1,.08,.8).normalize(),(c?7.6:44)*fit()),t,ms);}
- function tick(now){if(!on)return;const dt=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;if(breath)time+=dt;
+ function tick(now){if(!on)return;const dt=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;if(breath)time+=dt;if(run&&breath&&s<.01&&goal===null&&rest0===Infinity){time=Math.ceil(time/10)*10+.72;rest0=time;} // 평소 단계는 들숨에서 시작함
+
   let x=s;if(goal!==null){const v=run&&goal===1&&s<1?dt/9:dt*Math.max(.7,Math.abs(goal-s)*.9);/* 자극 단계는 바이러스가 들어와 옮겨지고 늘어나는 순서가 보이게 천천히 */x=Math.abs(goal-s)<=v?goal:s+Math.sign(goal-s)*v;if(x===goal)goal=null;}
   else if(play){if(hold>0)hold-=dt;else{x=s+dt/(run&&s<1?9:3);if(Math.floor(x)>Math.floor(s)){x=Math.floor(x);hold=2.5;}if(x>=4){x=4;play=false;}}}
   if(x!==s)set(x);else if(breath){beat(time);draw();}
   raf=requestAnimationFrame(tick);}
- $('#play').onclick=()=>{goal=null;play=!play;breath=play;if(play){hold=0;if(s>=4)set(0);}show();};
+ $('#play').onclick=()=>{goal=null;play=!play;breath=play;if(play){hold=0;if(s>=4){set(0);hold=run?10:0;}}show();};
  $('#prev').onclick=()=>jump(Math.max(0,Math.ceil(goal??s)-1));$('#next').onclick=()=>jump(Math.min(4,Math.floor(goal??s)+1));
  // 막대를 끌면 끈 만큼만 숨을 쉼 (한 단계에 9초어치). 뒤로 끌면 거꾸로
  $('#rng').oninput=e=>{play=breath=false;goal=null;const x=e.target.value/100;time+=(x-s)*9;set(x);};
  $('#breath').onclick=()=>{breath=!breath;if(!breath)play=false;show();};
  for(const n of['pointerdown','wheel'])for(const e of[stage,$('#motion')])e.addEventListener(n,()=>{if(e===stage||!PHONE.matches)auto=false;},{passive:true});
  return{part,solid:[...way,shell],face:ghost.children[0],faceOn:()=>ghost.visible,
-  start(){cur=null;play=auto=false;breath=!slow;goal=null;set(0);reserve();auto=!run;look(false,450);},
+  start(){cur=null;play=auto=false;breath=!slow;goal=null;rest0=slow?-Infinity:Infinity;set(0);reserve();auto=!run;look(false,450);},
   sync(v,{vis,light,sel}){memo=null;const swap=v&&run!==(v==='runny')||!btn[0].textContent;if(swap)mode(v==='runny');v=!!v;root.visible=v;for(const k of['n_tri','n_med']){const m=M[k].material;m.vertexColors=v;m.needsUpdate=true;if(v&&sel.sel!==k)m.color.setHex(0xffffff);}$('#motion').hidden=!v;for(const k of['n_sym','n_para']){const m=M[k].material;m.vertexColors=v;m.needsUpdate=true;const g=M[k].geometry,p=g.attributes.position;p.array.set(g.userData[v?'small':'big']);p.needsUpdate=true;if(v&&sel.sel!==k)m.color.setHex(0xffffff);}dark.value=light?1:0;
    if(v){const off=k=>sel.side[k]||0;hid=sel.parts;shell.visible=vis('inferior');shell.material.uniforms.gone.value=off('inferior');for(const w of way){const k=w.userData.k,u=w.material.uniforms;w.visible=vis(k);M[k].visible=false;u.gone.value=off(k);u.a.value=sel.sel===k?1.9:sel.trans&&sel.sel?.25:k==='mucosa'?.5:k==='s_max'?1.2:k==='tongue'?2.2:1;}ves.visible=!sel.iso||sel.sel==='inferior';tis.visible=run&&ves.visible&&vis('inferior');for(const m of tis2){m.visible=run&&ves.visible&&vis(m.userData.k);m.material.uniforms.gone.value=off(m.userData.k);}wet.forEach(m=>{m.visible=run&&ves.visible;});for(const m of INF){const k=m.userData.k;m.userData.ok=vis(k)&&!(off(k)<0);m.visible=m.userData.ok&&hot.value>.01;}room.visible=!sel.iso||sel.sel==='mucosa';room.material.uniforms.off.value.fromArray([0,1].flatMap(i=>[-1,1].map(x=>+sel.parts.includes(part(regName(i,x))))));room.material.uniforms.cut.value.set(...[-1,1].map(x=>+sel.parts.includes(part(regName(2,x)))));ghost.visible=vis('skin');air.visible=!sel.iso;ghost.children[1].material.uniforms.gone.value=off('skin');ghost.userData.pre.clippingPlanes=off('skin')?[new THREE.Plane(V(-off('skin'),0,0),0)]:[];M.inferior.visible=M.skin.visible=false;if(!on){on=true;prev=performance.now();set(s);raf=requestAnimationFrame(tick);}else if(swap)set(0);
     for(const o of ves.children)o.layers.set(!!o.userData.run!==run||sel.parts.includes(part(nameOf(o)))?1:0);}
