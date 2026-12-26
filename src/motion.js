@@ -2,6 +2,7 @@
 // 공기, 혈관, 평활근, 신경 말단, 혈장은 직접 그린 것. 혈관 연결은 감기약 강의록 PDF 22쪽과 Part5 교재 11쪽 그림을 따름
 import * as THREE from 'three';
 import {bi} from './names.js';
+import {airway} from './air.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), C3=h=>new THREE.Color(h), mix=(a,b,t)=>a+(b-a)*t;
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
 const STEPS={motion:[
@@ -61,10 +62,14 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
  for(const s of[-1,1])ROAD.forEach(([name,L,a,b],j)=>{const c=new THREE.CatmullRomCurve3(L.map(([x,y,z])=>V(s*x,y,z))),P=c.getSpacedPoints(AN),len=c.getLength(),mid=j>0&&j<4,p=[],q=[],o=[],ix=[],K=20,X=V(1,0,0);
   P.forEach((e,i)=>{const t=P[Math.min(AN,i+1)].clone().sub(P[Math.max(0,i-1)]).normalize(),N=t.clone().cross(X).normalize(),u=i/AN,w=mid?1:Math.min(1,.35+(j?AN-i:i)/4);for(let k=0;k<=K;k++){const f=k/K*6.28319,x=X.clone().multiplyScalar(Math.cos(f)*a*w).addScaledVector(N,Math.sin(f)*b*w),m=X.clone().multiplyScalar(Math.cos(f)/a).addScaledVector(N,Math.sin(f)/b).normalize();p.push(e.x+x.x,e.y+x.y,e.z+x.z);o.push(e.x,e.y,e.z);q.push(m.x,m.y,m.z);if(i<AN&&k<K){const h=i*(K+1)+k;ix.push(h,h+1,h+K+1,h+1,h+K+2,h+K+1);}}});
   const g=new THREE.BufferGeometry();for(const [n,v] of[['position',p],['normal',q],['mid',o]])g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(v),3));g.setIndex(ix);
-  // thin: 막힌 쪽에서 띠가 가늘어진 정도
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:C3(0)},thin:{value:0},al:{value:.4}},vertexShader:'attribute vec3 mid;uniform float thin;varying vec3 n,v;void main(){n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(mix(position,mid,thin),1.);v=-q.xyz;gl_Position=projectionMatrix*q;}',fragmentShader:'uniform vec3 c;uniform float al;varying vec3 n,v;void main(){float d=abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(c,al*(.75+.75*pow(1.-d,2.)));}'}));m.renderOrder=60;air.add(m);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({visible:false})); // 이름을 찾는 데만 씀. 보이는 띠는 SKIN
+  m.renderOrder=60;air.add(m);
   // 통로를 따라 움직이는 화살표
   const n=Math.max(2,Math.round(len/1.5)),ar=new THREE.InstancedMesh(new THREE.ConeGeometry(.85,2.9,20),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}),n);ar.renderOrder=61;ar.frustumCulled=false;air.add(ar);const B={s,j,name,mid,P,len,n,m,ar,b};m.userData.b=ar.userData.b=B;bands.push(B);});
+ // 보이는 띠: 갈래를 이음매 없이 이은 표면 하나 (air.js). thin은 막힌 쪽에서 비인두 앞까지의 띠가 가늘어진 정도, al은 [코 안뜰, 비갑개 둘레, 뒤쪽]의 진하기
+ const SKIN=(()=>{const A=airway(ROAD.map(([,L,a,b],j)=>{const c=new THREE.CatmullRomCurve3(L.map(q=>V(...q))),len=c.getLength();return{P:c.getSpacedPoints(Math.ceil(len/.025)),len,a,b,mid:j>0&&j<4,tail:j===4,w:u=>j>0&&j<4?1:Math.min(1,.35+(j?1-u:u)*AN/4)};}));
+  return[-1,1].map(s=>{const g=new THREE.BufferGeometry(),X=L=>new THREE.BufferAttribute(new Float32Array(L.map((v,i)=>i%3?v:v*s)),3);g.setAttribute('position',X(A.pos));g.setAttribute('normal',X(A.nor));g.setAttribute('mid',X(A.mid));g.setAttribute('kind',new THREE.BufferAttribute(new Float32Array(A.kind),2));const ix=A.ix.slice();if(s<0)for(let i=0;i<ix.length;i+=3)[ix[i],ix[i+1]]=[ix[i+1],ix[i]];g.setIndex(ix);
+   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:C3(0)},thin:{value:0},al:{value:V()},s:{value:s}},vertexShader:'attribute vec3 mid;attribute vec2 kind;uniform float thin,s;varying vec3 n,v;varying vec2 k;varying float x;void main(){k=kind;x=position.x*s;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(mix(position,mid,thin*(1.-kind.y)),1.);v=-q.xyz;gl_Position=projectionMatrix*q;}',fragmentShader:'uniform vec3 c,al;varying vec3 n,v;varying vec2 k;varying float x;void main(){if(x<0.)discard;float d=abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(c,mix(mix(al.x,al.y,k.x),al.z,k.y)*(.75+.75*pow(1.-d,2.)));}'}));m.renderOrder=60;m.frustumCulled=false;m.raycast=()=>{};air.add(m);return m;});})();
  let hid=[];const D=new THREE.Object3D(),col=C3(0);
  // 들숨 5초, 날숨 5초. 방향이 바뀔 때 막힌 쪽 공기는 잠깐 사라지게 함 (밀리는 자리가 앞뒤로 바뀌므로)
  const IN=[C3(0xf2f7ff),C3(0x2b6ca3)],EX=[C3(0xb9a6ff),C3(0x7a5cf0)],WAYS=['들숨(콧구멍과 성대 사이가 넓어짐): 콧구멍 → 비강(하비갑개의 위, 옆, 아래) → 비인두 → 구인두 → 후두인두 → 후두(성대 사이) → 기관','날숨(콧구멍은 돌아오고 성대 사이는 좁아짐): 기관 → 후두(성대 사이) → 후두인두 → 구인두 → 비인두 → 비강(하비갑개의 위, 옆, 아래) → 콧구멍'];
@@ -78,8 +83,8 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
   if(way0!==w){way0=w;$('#way').textContent=bi(w);untag();}
   // 막힌 쪽은 콧구멍부터 띠가 가늘어지고 화살표가 작아져 조금만 움직임. 뚫린 쪽은 화살표가 커짐. 목(j=4)은 좌우 공기가 합쳐지는 곳이라 그대로 둠. 옆에서 보면 먼 쪽 콧속은 옅게 하되, 가까운 쪽을 숨기면 그대로 보임(eye)
   const eye=cam.position.clone().sub(ctl.target).normalize().x;for(const B of bands){const k=B.s<0&&B.j<4?b:0,q=B.mid?k:0,L=B.len,ms=go*17*(1-.88*k),big=Math.min(.13,B.b*.8)*env*(1-.6*k)*(B.s>0&&B.j<4?1+.35*b:1);B.m.visible=B.ar.visible=!hid.includes(B.s<0?AIR[0]:AIR[1]);
-   col.copy((out?EX:IN)[dark.value]);B.m.material.uniforms.c.value.copy(col);B.m.material.uniforms.thin.value=.72*k;const see=hid.includes(B.s<0?AIR[1]:AIR[0])?1:mix(1,.22,ss(.35,.9,-B.s*eye)*(B.j<4?1:.6));B.m.material.uniforms.al.value=((dark.value?.42:.32)+.4*q)*see;B.ar.material.opacity=see;B.ar.material.color.copy(col);
-   for(let i=0;i<B.n;i++){const u=((i+.5)/B.n+ms/L)%1,x=u*AN,a=Math.min(AN-1,Math.floor(x)),t=B.P[a+1].clone().sub(B.P[a]).normalize();D.position.lerpVectors(B.P[a],B.P[a+1],x-a);D.quaternion.setFromUnitVectors(V(0,1,0),out?t.negate():t);D.scale.setScalar(big*Math.min(1,u*7,(1-u)*7)+.0001);D.updateMatrix();B.ar.setMatrixAt(i,D.matrix);}D.quaternion.identity();B.ar.instanceMatrix.needsUpdate=true;B.ar.boundingSphere=null;}
+   col.copy((out?EX:IN)[dark.value]);const sk=SKIN[+(B.s>0)],U=sk.material.uniforms;sk.visible=B.m.visible;U.c.value.copy(col);if(B.j<4)U.thin.value=.72*k;const see=hid.includes(B.s<0?AIR[1]:AIR[0])?1:mix(1,.22,ss(.35,.9,-B.s*eye)*(B.j<4?1:.6));U.al.value.setComponent(B.j?B.mid?1:2:0,((dark.value?.42:.32)+.4*q)*see);B.ar.material.opacity=see;B.ar.material.color.copy(col);
+   for(let i=0;i<B.n;i++){const u=((i+.5)/B.n+ms/L)%1,x=u*AN,a=Math.min(AN-1,Math.floor(x)),t=B.P[a+1].clone().sub(B.P[a]).normalize();D.position.lerpVectors(B.P[a],B.P[a+1],x-a);D.quaternion.setFromUnitVectors(V(0,1,0),out?t.negate():t);{const f=Math.min(1,u*7,(1-u)*7);D.scale.setScalar(big*f*ss(.2,.55,f)+1e-5);}/* 갈림길에 작은 점으로 남지 않게 함 */D.updateMatrix();B.ar.setMatrixAt(i,D.matrix);}D.quaternion.identity();B.ar.instanceMatrix.needsUpdate=true;B.ar.boundingSphere=null;}
   squeezed=b;}
  // 굵기가 변하는 관
  const ves=new THREE.Group();root.add(ves);

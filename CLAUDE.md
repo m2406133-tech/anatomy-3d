@@ -19,6 +19,7 @@
   - 공통: 공기 띠 `ROAD`와 `bands`, 코 바닥과 코 안뜰 `room`, 숨 `flow`
 - `src/main.js`: 구조 목록 `S`, 강의 내용, 메뉴, 화면 구성 `PRE`, 움직임별 구조 `MOVE`
 - `src/names.js`: 한국어(영어) 표기. `src/page.html`: 화면 틀과 설명
+- `src/air.js`: 공기 띠의 갈림길을 이음매 없이 이은 표면(움직임의 `SKIN`)
 - `src/geo.js`: 모델 좌표(생성된 파일이므로 고치지 않음)
 - 좌표: x 좌우(음수가 환자 오른쪽), y 위, z 앞, 단위 cm
 
