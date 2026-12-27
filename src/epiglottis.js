@@ -11,7 +11,7 @@ export function createEpiglottis({M,dark,cam,ctl,face,flow}){
  const add=(m,t,o,k,extra)=>{m.userData={t,left:false,all:true,mid:true,free:true,k,...extra};m.renderOrder=o;m.frustumCulled=false;root.add(m);parts.push(m);return m;};
  const std=(c,e=.25,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.45,emissive:c,emissiveIntensity:e,...o});
  // want: 1 음식을 삼킴, 2 침을 삼킴. sw: 부은 정도, pin: 숨길이 좁아진 정도, tu: 관이 들어간 정도
- function state(s){const o={};o.want=s>.12&&s<1.1?1:s>2.6&&s<3.1?2:0;o.vin=lin(1.42,2.02,s);o.red=ss(1.75,2,s);o.sw=.75*ss(1.72,2,s)+.85*ss(3.5,3.95,s);o.pin=.35*ss(1.8,2,s)+.45*ss(3.5,3.95,s);o.drool=lin(2.35,2.9,s);o.dry=ss(4.02,4.22,s);o.tu=lin(4.2,4.85,s);o.nose=1-ss(4.72,4.86,s);o.lip=ss(2.35,2.6,s)*.3+ss(4.05,4.25,s)*.2;return o;}
+ function state(s){const o={};o.want=s>.12&&s<1.1?1:s>2.6&&s<3.1?2:0;o.vin=lin(1.4,1.95,s);o.red=ss(1.75,2,s);o.sw=.75*ss(1.72,2,s)+.85*ss(3.5,3.95,s);o.pin=.35*ss(1.8,2,s)+.45*ss(3.5,3.95,s);o.drool=lin(2.35,2.9,s);o.dry=ss(4.02,4.22,s);o.tu=lin(4.2,4.85,s);o.nose=1-ss(4.72,4.86,s);o.lip=ss(2.35,2.6,s)*.3+ss(4.05,4.25,s)*.2;return o;}
  // 삼킨 것이 지나는 길: 입, 혀 위, 구인두, 접힌 후두개의 뒤쪽, 식도
  const FP=[[0,153.05,13],[0,153.1,11.2],[0,153.2,9.6],[0,153.75,8],[0,154.2,6.6],[0,154.35,5],[0,154.05,3.7],[0,153.2,2.4],[0,152,1.8],[0,150.9,1.46],[0,149.9,1.1],[0,148.9,.74],[0,148,.3],[0,147.2,-.06],[0,146.4,-.18],[0,145,-.2],[0,143.6,-.12],[0,142.4,0]].map(p=>V(...p)),FC=new THREE.CatmullRomCurve3(FP),FL=FC.getLength(),FN=240,FT=FC.getSpacedPoints(FN),yAt=y=>FT.findIndex(p=>p.z<3&&p.y<y)/FN,U0=yAt(152.6),U1=yAt(149),U2=yAt(147.3);
  // 식도: 평소에는 납작하게 닫혀 있고, 삼킨 것이 지나는 자리만 벌어짐
