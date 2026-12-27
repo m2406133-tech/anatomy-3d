@@ -6,7 +6,8 @@ import {airway} from './air.js';
 import {createSinus} from './sinus.js';
 import {createRinse} from './rinse.js';
 import {createCough} from './cough.js';
-const EXT={ostium:createSinus,rinse:createRinse,cough:createCough},NAME={motion:'코막힘',runny:'콧물',ostium:'부비동 개구부',rinse:'코 세척',cough:'기침'}; // 파일이 따로 있는 움직임. 처음 열 때 만듦
+import {createTube} from './tube.js';
+const EXT={ostium:createSinus,rinse:createRinse,cough:createCough,tube:createTube},NAME={motion:'코막힘',runny:'콧물',ostium:'부비동 개구부',rinse:'코 세척',cough:'기침',tube:'유스타키오관'}; // 파일이 따로 있는 움직임. 처음 열 때 만듦
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), C3=h=>new THREE.Color(h), mix=(a,b,t)=>a+(b-a)*t;
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
 const STEPS={motion:[
@@ -44,6 +45,12 @@ STEPS.cough=[
 ['압축','후두개와 성문이 닫힙니다. 숨을 내쉬는 근육이 수축해 닫힌 곳 아래의 압력이 높아집니다.','Part5 4강, 교재 37쪽(후두개가 닫힘). 감기약 강의록 PDF 103쪽(성문이 닫힘)'],
 ['날숨','닫힌 곳이 갑자기 열리면서 공기가 매우 빠르게, 주로 입으로 나갑니다. 이때 분비물과 이물질이 밖으로 나갑니다.','Part5 4강, 교재 37쪽. 감기약 강의록 PDF 103쪽'],
 ['약','기침 중추를 억제하는 약(덱스트로메토르판 등)과 기침 수용체를 억제하는 약(레보드로프로피진)이 있습니다. 신호가 줄어 기침이 줄어듭니다.','Part5 4강, 교재 37쪽. 감기약 강의록 PDF 110쪽. 줄어드는 정도는 임의로 그렸습니다.']];
+STEPS.tube=[
+['평소','유스타키오관은 비인두와 중이를 잇는 관입니다. 평소에는 닫혀 있고 잠깐씩만 열립니다.','Part5 3강, 교재 36쪽. 감기약 강의록 PDF 97쪽'],
+['열림','침을 삼키거나 하품할 때 잠깐 열립니다. 이때 중이의 압력이 바깥과 같아지고, 중이의 분비물이 비인두로 빠져나갑니다.','감기약 강의록 PDF 97쪽'],
+['부음','감기에 걸리면 비인두와 유스타키오관의 점막이 붓습니다. 관의 안쪽이 좁아집니다.','감기약 강의록 PDF 98쪽'],
+['열리지 않음','부은 관은 침을 삼켜도 제대로 열리지 않습니다. 그래서 압력을 맞추고 분비물을 내보내기 어려워집니다.','감기약 강의록 PDF 97, 98쪽'],
+['중이염','기침과 재채기를 할 때 바이러스가 유스타키오관을 지나 중이로 들어갈 수 있습니다. 중이에 염증이 생기면 중이염입니다.','Part5 3강, 교재 36쪽. 감기약 강의록 PDF 98쪽']];
 const AIR=['오른쪽 공기(Air)','왼쪽 공기(Air)'];
 export const WAY=['cartilage','mucosa','middle','nasopharynx','palate','tongue','oropharynx','hypopharynx','epiglottis','larynx','vocal','trachea']; // 숨이 지나가는 길과 위치를 잡아 주는 혀
 const MORE=['teeth','s_front','s_eth','s_sph','ostium']; // 부비동 개구부 화면에서만 윤곽을 보이는 다른 부비동과 그 개구부
@@ -70,7 +77,7 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
  // 상악동의 개구부만 남김 (다른 부비동은 이 화면에 없으므로)
  const HOLES=M.ostium.geometry.clone();{const p=HOLES.attributes.position,x=HOLES.index.array,o=[];for(let i=0;i<x.length;i+=3)if(p.getY(x[i])<158.1&&p.getZ(x[i])>5)o.push(x[i],x[i+1],x[i+2]);HOLES.setIndex(o);}
  const OTHER=M.ostium.geometry.clone();{const p=OTHER.attributes.position,x=OTHER.index.array,o=[];for(let i=0;i<x.length;i+=3)if(!(p.getY(x[i])<158.1&&p.getZ(x[i])>5))o.push(x[i],x[i+1],x[i+2]);OTHER.setIndex(o);}
- const way=[...WAY,...SINUS,...MORE].map((k,i)=>{const m=new THREE.Mesh(k==='ostium'?(i<WAY.length+2?HOLES:OTHER):M[k].geometry,glass({tint:{value:k==='s_max'?C3(0xe0cfa4):M[k].material.color},a:{value:1},far},'if(gone*s>0.)discard;float e=pow(1.-abs(dot(normalize(n),normalize(v))),1.9);gl_FragColor=vec4(tint*mix(1.25,.5,dark),mix(.035,.5,e)*a*far+max(0.,a-2.)*.6*far);'));m.renderOrder=55;m.userData.k=k;m.userData.at=k==='epiglottis'||k==='vocal'?q=>q!=='cough':i>=WAY.length+2?q=>q==='ostium'||q==='rinse':['s_max','ostium','mucosa','middle'].includes(k)?q=>q!=='ostium':null;/* at: 어느 움직임에서 보이는지 */root.add(m);return m;});
+ const way=[...WAY,...SINUS,...MORE].map((k,i)=>{const m=new THREE.Mesh(k==='ostium'?(i<WAY.length+2?HOLES:OTHER):M[k].geometry,glass({tint:{value:k==='s_max'?C3(0xe0cfa4):M[k].material.color},a:{value:1},far},'if(gone*s>0.)discard;float e=pow(1.-abs(dot(normalize(n),normalize(v))),1.9);gl_FragColor=vec4(tint*mix(1.25,.5,dark),mix(.035,.5,e)*a*far+max(0.,a-2.)*.6*far);'));m.renderOrder=55;m.userData.k=k;m.userData.at=k==='epiglottis'||k==='vocal'?q=>q!=='cough':k==='nasopharynx'||k==='palate'?q=>q!=='tube':i>=WAY.length+2?q=>q==='ostium'||q==='rinse':['s_max','ostium','mucosa','middle'].includes(k)?q=>q!=='ostium':null;/* at: 어느 움직임에서 보이는지 */root.add(m);return m;});
  // 반투명 얼굴: 법선을 둘레 0.55cm로 평균 내어 이음선이 덜 보이게 함
  const ghost=new THREE.Group();root.add(ghost);{const g=M.skin.geometry.clone(),p=g.attributes.position.array,n=g.attributes.normal.array,H=new Map(),c=.55,o=new Float32Array(n.length),at=(x,y,z)=>x+','+y+','+z;
   for(let i=0;i<p.length;i+=3){const k=at(...[0,1,2].map(j=>Math.floor(p[i+j]/c)));H.has(k)?H.get(k).push(i):H.set(k,[i]);}
@@ -389,13 +396,13 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
    for(const q of e.sig){const P=e.nerve.P,n=P.length-1,x=((time*(e===LG?.2:.35)+q.f)%1)*n,i=Math.min(n-1,Math.floor(x));q.m.visible=last.pa>.3;q.m.position.lerpVectors(P[i],P[i+1],x-i);q.m.scale.setScalar((e.bead||.017)*last.pa*(1-.45*last.ev));}}}
   for(const p of PL){const f=(time*.18+p.f)%1;p.m.visible=last.leak>.02;p.m.position.copy(put(p.L)[0]).addScaledVector(UP,-.13*f);p.m.scale.setScalar(last.leak*Math.min(1,f*5,(1-f)*5)+.001);}}
  const nameOf=o=>{const [n,...w]=(o.userData.g||o.userData.t).split(':');return[(o.userData.left?'왼쪽 ':'오른쪽 ')+bi(n),...w].join(':');};
- const SOFT=[/^(개구부 둘레|통증|고인|세척액:)/,/^(개구부 둘레|통증|세척액:)/,/^(통증|세척액:)/],part=t=>t.split(':')[0]; // 이름에서 상태 설명을 뺀 구조 이름
+ const SOFT=[/^(개구부 둘레|통증|고인|중이(?!의)|유스타키오관의|세척액:)/,/^(개구부 둘레|통증|중이(?!의|에)|유스타키오관의|세척액:)/,/^(통증|세척액:)/],part=t=>t.split(':')[0]; // 이름에서 상태 설명을 뺀 구조 이름
  // 조작판
  let on=false,play=false,goal=null,hold=0,raf=0,prev=0,time=slow?1e4+2.5:1e4,breath=!slow,auto=false; // auto: 원인 단계로 넘어갈 때 하비갑개로 한 번 다가감
  const TOP=()=>STEP.length-1,stepOf=()=>Math.min(STEP.length,Math.ceil(s-.02)+1),btn=Array.from({length:Math.max(...Object.values(STEPS).map(L=>L.length))},(_,i)=>{const b=document.createElement('button');b.onclick=()=>jump(i);$('#steps').append(b);return b;});
  // 코막힘과 콧물 사이를 바꿈
  const tilt=v=>{if(cam.up.distanceToSquared(v)<1e-10)return;cam.up.copy(v);ctl._quat.setFromUnitVectors(cam.up,V(0,1,0));ctl._quatInverse.copy(ctl._quat).invert();ctl.update();}; // 고개를 숙이면 화면의 위쪽을 바꾸어 머리가 기울어 보이게 함
- function mode(k){const r=k==='runny';sin?.leave?.();sin=null;airK=1;run=r;sinOn=k in EXT;STEP=STEPS[k];if(sinOn){sin=exts[k];if(!sin){sin=exts[k]=EXT[k]({M,dark,far,cam,ctl,swell,flow,tilt,bad,face:ghost.children[0].geometry,cilia:CIL[0]});root.add(sin.root,...sin.way);for(const m of sin.way){m.userData.at=q=>q===k;way.push(m);}}}if(sinOn){body(0,0);swell(0);way0='';$('#way').textContent='';}s=0;cur=null;play=auto=false;goal=null;btn.forEach((b,i)=>{b.hidden=!STEP[i];b.textContent=STEP[i]?(i+1)+' '+STEP[i][0]:'';});$('#rng').max=TOP()*100;$('#rng').setAttribute('aria-label',NAME[k]+' 진행');document.querySelectorAll('#motion [data-m]').forEach(e=>{e.hidden=!e.dataset.m.split(' ').includes(k);});}
+ function mode(k){const r=k==='runny';sin?.leave?.();sin=null;airK=1;run=r;sinOn=k in EXT;STEP=STEPS[k];if(sinOn){sin=exts[k];if(!sin){sin=exts[k]=EXT[k]({M,dark,far,cam,ctl,swell,flow,tilt,bad,face:ghost.children[0].geometry,cilia:CIL[0],virus:{VG,VH,VMAT,VHM,VC}});root.add(sin.root,...sin.way);for(const m of sin.way){m.userData.at=q=>q===k;way.push(m);}}}if(sinOn){body(0,0);swell(0);way0='';$('#way').textContent='';}s=0;cur=null;play=auto=false;goal=null;btn.forEach((b,i)=>{b.hidden=!STEP[i];b.textContent=STEP[i]?(i+1)+' '+STEP[i][0]:'';});$('#rng').max=TOP()*100;$('#rng').setAttribute('aria-label',NAME[k]+' 진행');document.querySelectorAll('#motion [data-m]').forEach(e=>{e.hidden=!e.dataset.m.split(' ').includes(k);});}
  function show(){const n=stepOf();$('#rng').value=s*100;$('#rng').setAttribute('aria-valuetext',STEP[n-1][0]);$('#play').textContent=play?'멈춤':s>=TOP()?'처음부터 재생':'재생';$('#breath').textContent=sinOn?breath?'움직임 멈추기':'움직이기':breath?'숨 멈추기':'숨 쉬기';$('#prev').disabled=s<=0;$('#next').disabled=s>=TOP();if(n!==cur){cur=n;btn.forEach((b,i)=>b.setAttribute('aria-pressed',i===n-1));$('#say').textContent=bi(STEP[n-1][1]);$('#ref').textContent='근거: '+STEP[n-1][2];}}
  // 휴대폰: 문구 길이가 단계마다 달라도 모델 화면의 크기가 바뀌지 않게, 가장 긴 문구의 높이를 비워 둠
  function reserve(){const p=$('#say'),t=p.textContent;p.style.minHeight='';if(!PHONE.matches||$('#motion').hidden)return;let h=0;for(const q of STEP){p.textContent=bi(q[1]);h=Math.max(h,p.offsetHeight);}p.textContent=t;p.style.minHeight=h+'px';}
@@ -414,7 +421,7 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
  $('#play').onclick=()=>{goal=null;play=!play;breath=play;if(play){hold=0;if(s>=TOP()){set(0);hold=run?10:0;}}show();};
  $('#prev').onclick=()=>jump(Math.max(0,Math.ceil(goal??s)-1));$('#next').onclick=()=>jump(Math.min(TOP(),Math.floor(goal??s)+1));
  // 막대를 끌면 끈 만큼만 숨을 쉼 (한 단계에 9초어치). 뒤로 끌면 거꾸로
- $('#rng').oninput=e=>{play=breath=false;goal=null;const x=e.target.value/100;time+=(x-s)*9;set(x);};
+ $('#rng').oninput=e=>{play=breath=false;goal=null;const x=e.target.value/100;time+=(x-s)*9;sin?.scrub?.(x);set(x);};
  $('#breath').onclick=()=>{breath=!breath;if(!breath)play=false;show();};
  for(const n of['pointerdown','wheel'])for(const e of[stage,$('#motion')])e.addEventListener(n,()=>{if(e===stage||!PHONE.matches)auto=false;},{passive:true});
  return{part,alias:k=>sinOn&&sin.names?.[k],get solid(){return[...way,shell];},face:ghost.children[0],faceOn:()=>ghost.visible,
