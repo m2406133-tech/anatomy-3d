@@ -403,8 +403,8 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
    for(const e of[...GL,...NG,LG]){
    for(const q of e.sig){const P=e.nerve.P,n=P.length-1,x=((time*(e===LG?.2:.35)+q.f)%1)*n,i=Math.min(n-1,Math.floor(x));q.m.visible=last.pa>.3;q.m.position.lerpVectors(P[i],P[i+1],x-i);q.m.scale.setScalar((e.bead||.017)*last.pa*(1-.45*last.ev));}}}
   for(const p of PL){const f=(time*.18+p.f)%1;p.m.visible=last.leak>.02;p.m.position.copy(put(p.L)[0]).addScaledVector(UP,-.13*f);p.m.scale.setScalar(last.leak*Math.min(1,f*5,(1-f)*5)+.001);}}
- const nameOf=o=>{const [n,...w]=(o.userData.g||o.userData.t).split(':');return[(o.userData.left?'왼쪽 ':'오른쪽 ')+bi(n),...w].join(':');};
- const SOFT=[/^(개구부 둘레|통증|고인|중이(?!의)|유스타키오관의|세척액:)/,/^(개구부 둘레|통증|중이(?!의|에)|유스타키오관의|세척액:)/,/^(통증|세척액:)/],part=t=>t.split(':')[0]; // 이름에서 상태 설명을 뺀 구조 이름
+ const nameOf=o=>{const [n,...w]=(o.userData.g||o.userData.t).split(':');return[(o.userData.mid?'':o.userData.left?'왼쪽 ':'오른쪽 ')+bi(n),...w].join(':');};
+ const SOFT=[/^(개구부 둘레|통증|고인|중이(?!의)|유스타키오관의|기도에 넣은 관|세척액:)/,/^(개구부 둘레|통증|중이(?!의|에)|유스타키오관의|세척액:)/,/^(통증|세척액:)/],part=t=>t.split(':')[0]; // 이름에서 상태 설명을 뺀 구조 이름
  // 조작판
  let on=false,play=false,goal=null,hold=0,raf=0,prev=0,time=slow?1e4+2.5:1e4,breath=!slow,auto=false; // auto: 원인 단계로 넘어갈 때 하비갑개로 한 번 다가감
  const TOP=()=>STEP.length-1,stepOf=()=>Math.min(STEP.length,Math.ceil(s-.02)+1),btn=Array.from({length:Math.max(...Object.values(STEPS).map(L=>L.length))},(_,i)=>{const b=document.createElement('button');b.onclick=()=>jump(i);$('#steps').append(b);return b;});
