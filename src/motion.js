@@ -5,7 +5,8 @@ import {bi} from './names.js';
 import {airway} from './air.js';
 import {createSinus} from './sinus.js';
 import {createRinse} from './rinse.js';
-const EXT={ostium:createSinus,rinse:createRinse},NAME={motion:'코막힘',runny:'콧물',ostium:'부비동 개구부',rinse:'코 세척'}; // 파일이 따로 있는 움직임. 처음 열 때 만듦
+import {createCough} from './cough.js';
+const EXT={ostium:createSinus,rinse:createRinse,cough:createCough},NAME={motion:'코막힘',runny:'콧물',ostium:'부비동 개구부',rinse:'코 세척',cough:'기침'}; // 파일이 따로 있는 움직임. 처음 열 때 만듦
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), C3=h=>new THREE.Color(h), mix=(a,b,t)=>a+(b-a)*t;
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
 const STEPS={motion:[
@@ -35,6 +36,14 @@ STEPS.rinse=[
 ['부비동','비강을 채운 세척액이 사골동, 상악동 순서로 들어가고, 전두동과 접형동까지 채웁니다.','Part5 3강, 교재 30쪽. 감기약 강의록 PDF 79쪽. 전두동과 접형동의 순서는 자료마다 달라 함께 차게 그렸습니다.'],
 ['씻어 냄','세척액이 반대쪽 코로 빠지면서 부비동의 수위가 낮아지고, 끈적한 분비물과 알레르기를 일으키는 물질, 균이 함께 씻겨 나갑니다. 고장액이면 삼투압 때문에 점막에 고인 혈장이 빠져나와 부기가 줄어듭니다.','Part5 3강, 교재 28, 30쪽. 감기약 강의록 PDF 79, 80쪽'],
 ['세척 뒤','고개를 들고 코를 가볍게 풀면 물에 불은 코딱지가 떨어져 나갑니다. 점막이 촉촉해져 섬모가 다시 점액을 잘 옮기고, 막힌 코가 트입니다.','Part5 3강, 교재 28~30쪽. 감기약 강의록 PDF 79, 80쪽. 부기가 줄어든 정도는 임의로 그렸습니다.']];
+STEPS.cough=[
+['평소','기침 수용체는 인두를 비롯한 기도 전체에 있습니다. 평소에는 조용히 숨을 쉽니다.','Part5 4강, 교재 36쪽. 감기약 강의록 PDF 102쪽'],
+['자극','감기에 걸리면 캡사이신과 비슷한 물질과 산이 많아지고, 기침 수용체가 민감해집니다. 끈적한 콧물이 목 뒤로 넘어가 인두의 수용체를 자극하기도 합니다.','Part5 4강, 교재 36, 37쪽. 감기약 강의록 PDF 104쪽'],
+['신호','수용체의 신호가 미주신경을 따라 뇌간으로 올라가 연수의 기침 중추에 닿습니다.','Part5 4강, 교재 36, 37쪽. 감기약 강의록 PDF 102쪽'],
+['들숨','기침 중추가 여러 근육을 동원합니다. 먼저 공기 2.5~3 L를 들이마십니다.','Part5 4강, 교재 37쪽. 감기약 강의록 PDF 103쪽'],
+['압축','후두개와 성문이 닫힙니다. 숨을 내쉬는 근육이 수축해 닫힌 곳 아래의 압력이 높아집니다.','Part5 4강, 교재 37쪽(후두개가 닫힘). 감기약 강의록 PDF 103쪽(성문이 닫힘)'],
+['날숨','닫힌 곳이 갑자기 열리면서 공기가 매우 빠르게, 주로 입으로 나갑니다. 이때 분비물과 이물질이 밖으로 나갑니다.','Part5 4강, 교재 37쪽. 감기약 강의록 PDF 103쪽'],
+['약','기침 중추를 억제하는 약(덱스트로메토르판 등)과 기침 수용체를 억제하는 약(레보드로프로피진)이 있습니다. 신호가 줄어 기침이 줄어듭니다.','Part5 4강, 교재 37쪽. 감기약 강의록 PDF 110쪽. 줄어드는 정도는 임의로 그렸습니다.']];
 const AIR=['오른쪽 공기(Air)','왼쪽 공기(Air)'];
 export const WAY=['cartilage','mucosa','middle','nasopharynx','palate','tongue','oropharynx','hypopharynx','epiglottis','larynx','vocal','trachea']; // 숨이 지나가는 길과 위치를 잡아 주는 혀
 const MORE=['teeth','s_front','s_eth','s_sph','ostium']; // 부비동 개구부 화면에서만 윤곽을 보이는 다른 부비동과 그 개구부
@@ -61,7 +70,7 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
  // 상악동의 개구부만 남김 (다른 부비동은 이 화면에 없으므로)
  const HOLES=M.ostium.geometry.clone();{const p=HOLES.attributes.position,x=HOLES.index.array,o=[];for(let i=0;i<x.length;i+=3)if(p.getY(x[i])<158.1&&p.getZ(x[i])>5)o.push(x[i],x[i+1],x[i+2]);HOLES.setIndex(o);}
  const OTHER=M.ostium.geometry.clone();{const p=OTHER.attributes.position,x=OTHER.index.array,o=[];for(let i=0;i<x.length;i+=3)if(!(p.getY(x[i])<158.1&&p.getZ(x[i])>5))o.push(x[i],x[i+1],x[i+2]);OTHER.setIndex(o);}
- const way=[...WAY,...SINUS,...MORE].map((k,i)=>{const m=new THREE.Mesh(k==='ostium'?(i<WAY.length+2?HOLES:OTHER):M[k].geometry,glass({tint:{value:k==='s_max'?C3(0xe0cfa4):M[k].material.color},a:{value:1},far},'if(gone*s>0.)discard;float e=pow(1.-abs(dot(normalize(n),normalize(v))),1.9);gl_FragColor=vec4(tint*mix(1.25,.5,dark),mix(.035,.5,e)*a*far+max(0.,a-2.)*.6*far);'));m.renderOrder=55;m.userData.k=k;m.userData.at=i>=WAY.length+2?q=>q==='ostium'||q==='rinse':['s_max','ostium','mucosa','middle'].includes(k)?q=>q!=='ostium':null;/* at: 어느 움직임에서 보이는지 */root.add(m);return m;});
+ const way=[...WAY,...SINUS,...MORE].map((k,i)=>{const m=new THREE.Mesh(k==='ostium'?(i<WAY.length+2?HOLES:OTHER):M[k].geometry,glass({tint:{value:k==='s_max'?C3(0xe0cfa4):M[k].material.color},a:{value:1},far},'if(gone*s>0.)discard;float e=pow(1.-abs(dot(normalize(n),normalize(v))),1.9);gl_FragColor=vec4(tint*mix(1.25,.5,dark),mix(.035,.5,e)*a*far+max(0.,a-2.)*.6*far);'));m.renderOrder=55;m.userData.k=k;m.userData.at=k==='epiglottis'||k==='vocal'?q=>q!=='cough':i>=WAY.length+2?q=>q==='ostium'||q==='rinse':['s_max','ostium','mucosa','middle'].includes(k)?q=>q!=='ostium':null;/* at: 어느 움직임에서 보이는지 */root.add(m);return m;});
  // 반투명 얼굴: 법선을 둘레 0.55cm로 평균 내어 이음선이 덜 보이게 함
  const ghost=new THREE.Group();root.add(ghost);{const g=M.skin.geometry.clone(),p=g.attributes.position.array,n=g.attributes.normal.array,H=new Map(),c=.55,o=new Float32Array(n.length),at=(x,y,z)=>x+','+y+','+z;
   for(let i=0;i<p.length;i+=3){const k=at(...[0,1,2].map(j=>Math.floor(p[i+j]/c)));H.has(k)?H.get(k).push(i):H.set(k,[i]);}
@@ -98,7 +107,7 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
  const nose=[ghost.children[0].geometry,M.cartilage.geometry,M.mucosa.geometry].map(g=>mover(g,ala,1.5)),cord=mover(M.vocal.geometry,(x,y,z)=>Math.min(1,Math.max(0,(2.35-z)/1.35)));
  function body(n,c){for(const f of nose)f(.24*n);cord(c);}
  let out=false,way0='',squeezed=0;
- function flow(time,b,k=1){airK=k;const c=time%10,e=c%5/5,env=Math.min(1,e*7,(1-e)*7);out=c>=5;const go=.6*(1-Math.cos(Math.PI*(out?1-e:e)))/2,w=WAYS[+out];{const t=out?1-ss(0,.6,e):ss(0,.6,e);body(t,mix(-.035,.05,t));} // 들숨에 3초 동안 서서히 벌어져 끝까지 유지하고, 날숨에 3초 동안 서서히 돌아와 끝까지 유지함
+ function flow(time,b,k=1,txt){airK=k;const c=time%10,e=c%5/5,env=Math.min(1,e*7,(1-e)*7);out=c>=5;const go=.6*(1-Math.cos(Math.PI*(out?1-e:e)))/2,w=txt??WAYS[+out];{const t=out?1-ss(0,.6,e):ss(0,.6,e);body(t,mix(-.035,.05,t));} // 들숨에 3초 동안 서서히 벌어져 끝까지 유지하고, 날숨에 3초 동안 서서히 돌아와 끝까지 유지함
   if(way0!==w){way0=w;$('#way').textContent=bi(w);untag();}
   // 막힌 쪽은 콧구멍부터 띠가 가늘어지고 화살표가 작아져 조금만 움직임. 뚫린 쪽은 화살표가 커짐. 목(j=4)은 좌우 공기가 합쳐지는 곳이라 그대로 둠. 옆에서 보면 먼 쪽 콧속은 옅게 하되, 가까운 쪽을 숨기면 그대로 보임(eye)
   const eye=cam.position.clone().sub(ctl.target).normalize().x;for(const B of bands){const k=B.s<0&&B.j<4?b:0,q=B.mid?k:0,L=B.len,ms=go*17*(1-.88*k),big=Math.min(.13,B.b*.8)*env*(1-.6*k)*(B.s>0&&B.j<4?1+.35*b:1);B.m.visible=B.ar.visible=airK>.01&&!hid.includes(B.s<0?AIR[0]:AIR[1]);
@@ -408,7 +417,7 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
  $('#rng').oninput=e=>{play=breath=false;goal=null;const x=e.target.value/100;time+=(x-s)*9;set(x);};
  $('#breath').onclick=()=>{breath=!breath;if(!breath)play=false;show();};
  for(const n of['pointerdown','wheel'])for(const e of[stage,$('#motion')])e.addEventListener(n,()=>{if(e===stage||!PHONE.matches)auto=false;},{passive:true});
- return{part,get solid(){return[...way,shell];},face:ghost.children[0],faceOn:()=>ghost.visible,
+ return{part,alias:k=>sinOn&&sin.names?.[k],get solid(){return[...way,shell];},face:ghost.children[0],faceOn:()=>ghost.visible,
   start(){cur=null;play=auto=false;breath=!slow;goal=null;rest0=slow?-Infinity:Infinity;set(0);reserve();auto=!run&&!sin?.look;look(false,450);},
   sync(v,{vis,light,sel}){memo=null;const swap=v&&v!==kind||!btn[0].textContent;if(swap)mode(kind=v||'motion');v=!!v;root.visible=v;for(const k of['n_tri','n_med','n_pons']){const m=M[k].material;m.vertexColors=v;m.needsUpdate=true;if(v&&sel.sel!==k)m.color.setHex(0xffffff);}$('#motion').hidden=!v;for(const k of['n_sym','n_para']){const m=M[k].material;m.vertexColors=v;m.needsUpdate=true;const g=M[k].geometry,p=g.attributes.position;p.array.set(g.userData[v?'small':'big']);p.needsUpdate=true;if(v&&sel.sel!==k)m.color.setHex(0xffffff);}dark.value=light?1:0;
    if(v){const off=k=>sel.side[k]||0;hid=sel.parts;shell.visible=vis('inferior');shell.material.uniforms.thin.value=sinOn&&sel.sel!=='inferior'?sin.shell||.35:1;shell.material.uniforms.gone.value=off('inferior');for(const w of way){const k=w.userData.k,u=w.material.uniforms;w.visible=vis(k)&&(!w.userData.at||w.userData.at(kind));M[k].visible=false;u.gone.value=off(k);if(/^s_|^ostium/.test(k)&&u.tint&&!w.userData.own){w.userData.c??=u.tint.value;u.tint.value=sin?.tint?.[k[0]]||w.userData.c;}u.a.value=sel.sel===k?1.9:sel.trans&&sel.sel?.25:k==='mucosa'||k==='teeth'?.5:k==='s_max'?1.2:k==='tongue'?2.2:1;}ves.visible=!sinOn&&(!sel.iso||sel.sel==='inferior');for(const k in exts)exts[k].root.visible=exts[k]===sin;if(sin){sin.hide?.(off,vis);for(const o of sin.parts){const k=o.userData.k;o.layers.set((o.userData.free?!sel.iso:vis(k)&&(o.userData.all||!(off(k)&&(off(k)<0)===!o.userData.left)))&&!sel.parts.includes(part(nameOf(o)))?0:1);}}tis.visible=run&&ves.visible&&vis('inferior');for(const m of tis2){m.visible=run&&ves.visible&&vis(m.userData.k);m.material.uniforms.gone.value=off(m.userData.k);}wet.forEach(m=>{m.visible=run&&ves.visible;});for(const m of INF){const k=m.userData.k;m.userData.ok=vis(k)&&!(off(k)<0);m.visible=m.userData.ok&&hot.value>.01;}room.visible=!sinOn&&(!sel.iso||sel.sel==='mucosa');room.material.uniforms.off.value.fromArray([0,1].flatMap(i=>[-1,1].map(x=>+sel.parts.includes(part(regName(i,x))))));room.material.uniforms.cut.value.set(...[-1,1].map(x=>+sel.parts.includes(part(regName(2,x)))));ghost.visible=vis('skin');air.visible=(!sinOn||!!sin.air)&&!sel.iso;ghost.children[1].material.uniforms.gone.value=off('skin');ghost.userData.pre.clippingPlanes=off('skin')?[new THREE.Plane(V(-off('skin'),0,0),0)]:[];M.inferior.visible=M.skin.visible=false;if(!on){on=true;prev=performance.now();set(s);raf=requestAnimationFrame(tick);}else if(swap)set(0);

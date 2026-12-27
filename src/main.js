@@ -57,7 +57,7 @@ const PDF={s_max:'10, 79, 86',s_front:'79',s_eth:'79, 85',s_sph:'79',ostium:'84,
 const BONE=Object.keys(S).filter(k=>k.startsWith('b_')||k==='vomer'||k==='teeth');
 const PHAR=['nasopharynx','oropharynx','hypopharynx'], WALL=['mucosa',...PHAR]; // 얇은 벽
 const THROAT=['oropharynx','hypopharynx','t_tub','t_ling','tongue','epiglottis','larynx','vocal','trachea','b_mandible','b_hyoid'];
-const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','tear','n_tri','n_med','n_pons','n_para',...SINUS,...WAY],ostium:['skin','inferior','septum','vomer','tear','teeth','s_max','s_front','s_eth','s_sph','ostium',...WAY],rinse:['skin','inferior','septum','vomer','tear','teeth','s_max','s_front','s_eth','s_sph','ostium',...WAY]}; // 움직임 화면(코막힘, 콧물, 부비동 개구부)에 쓰는 구조
+const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','tear','n_tri','n_med','n_pons','n_para',...SINUS,...WAY],ostium:['skin','inferior','septum','vomer','tear','teeth','s_max','s_front','s_eth','s_sph','ostium',...WAY],rinse:['skin','inferior','septum','vomer','tear','teeth','s_max','s_front','s_eth','s_sph','ostium',...WAY],cough:['skin','septum','teeth','n_med','n_pons',...WAY]}; // 움직임 화면(코막힘, 콧물, 부비동 개구부)에 쓰는 구조
 const MID=['septum',...PHAR,'adenoid','t_ling','tongue','palate','epiglottis','larynx','trachea','n_med','n_pons','vomer','b_ethmoid','b_sphenoid','b_frontal','b_mandible','b_hyoid','skin']; // 가운데에 하나만 있는 구조
 const NERVE=Object.keys(S).filter(k=>k.startsWith('n_'));
 const $=q=>document.querySelector(q), stage=$('#stage'), PHONE=matchMedia('(max-width:700px),(max-height:500px)'); // page.html의 휴대폰 조건과 같아야 함
@@ -131,8 +131,8 @@ const PRE={sinus(){st=NORMAL();st.hidden.push('mucosa','palate');st.faded.push(.
  inside(){st=NORMAL();st.hidden=['cartilage',...NERVE];st.faded=[];st.cut=true;view(V(1,.03,.12),V(0,154.2,4.2),38);},
  nerve(){st=NORMAL();st.hidden=['skin','cartilage','septum','mucosa','nasopharynx','palate','ostium','tear','tube','ear','adenoid','tonsil','s_max','s_front','s_eth','s_sph',...THROAT];st.cut=true;view(V(1,.06,.3),V(-1,155.6,2.8),29);},
  face(){st=NORMAL();st.hidden=[...NERVE];st.faded=[];view(V(-.5,.08,1),V(0,155.5,4),50);},
- motion(n='motion'){st=NORMAL();st.motion=n;st.parts=[];st.hidden=Object.keys(S).filter(k=>!MOVE[n].includes(k));st.faded=['inferior','septum','vomer','tear','teeth'];if(!tags)$('#tags').click();},
- runny(){PRE.motion('runny');},ostium(){PRE.motion('ostium');},rinse(){PRE.motion('rinse');},
+ motion(n='motion'){st=NORMAL();st.motion=n;st.parts=[];st.hidden=Object.keys(S).filter(k=>!MOVE[n].includes(k));st.faded=['inferior','septum','vomer','tear','teeth',...n==='cough'?['n_med','n_pons']:[]];if(!tags)$('#tags').click();},
+ runny(){PRE.motion('runny');},ostium(){PRE.motion('ostium');},rinse(){PRE.motion('rinse');},cough(){PRE.motion('cough');},
  bone(){st=NORMAL();st.faded=[];view(V(-.5,.08,1),V(0,155.5,4),50);}};
 function preset(n){if(st)save();$('#motion').hidden=!(n in MOVE);PRE[n]();document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pre===n));apply();if(st.motion)motion.start();}
 // 좌우로 있는 구조는 한쪽씩 숨김. 나머지 한쪽까지 숨기면 전체 숨김
@@ -185,7 +185,7 @@ const tag=$('#tag'); let tags=false, over=null, tq=0;
 const untag=()=>{over=null;tag.hidden=true;};
 $('#tags').onclick=()=>{tags=!tags;$('#tags').setAttribute('aria-pressed',tags);untag();};
 R.domElement.addEventListener('pointermove',e=>{if(!tags||e.pointerType==='touch')return;if(e.buttons)return untag();over=[e.clientX,e.clientY];
- if(!tq)tq=requestAnimationFrame(()=>{tq=0;if(!over)return;const [x,y]=over,k=pick(hits(x,y)),r=stage.getBoundingClientRect(),t=partAt(x,y,k)||k&&S[k][1];tag.hidden=!t;if(!t)return;tag.textContent=t;tag.style.left=Math.min(x-r.left+10,r.width-tag.offsetWidth-6)+'px';tag.style.top=Math.max(6,y-r.top-tag.offsetHeight-4)+'px';});});
+ if(!tq)tq=requestAnimationFrame(()=>{tq=0;if(!over)return;const [x,y]=over,k=pick(hits(x,y)),r=stage.getBoundingClientRect(),t=partAt(x,y,k)||k&&(st.motion&&motion.alias(k)||S[k][1]);tag.hidden=!t;if(!t)return;tag.textContent=t;tag.style.left=Math.min(x-r.left+10,r.width-tag.offsetWidth-6)+'px';tag.style.top=Math.max(6,y-r.top-tag.offsetHeight-4)+'px';});});
 for(const n of['pointerleave','pointerdown','wheel'])R.domElement.addEventListener(n,untag,{passive:true});
 // 오른쪽 클릭 메뉴 (터치는 길게 누르기)
 const menu=$('#menu'), shut=()=>{menu.hidden=true;};
