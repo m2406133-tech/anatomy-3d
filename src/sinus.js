@@ -90,7 +90,7 @@ export function createSinus({M,dark,far,cam,ctl}){
   for(const S of sides)add(S,new THREE.Mesh(g,std(0xff4a3a)),'상악동 벽과 윗니로 가는 동맥',57);return c;})();
  // 약: 피를 타고 와서 비충혈제거제는 시누소이드에, 진통제는 아픈 벽에 닿음
  const stemRed=new THREE.CatmullRomCurve3([V(-1.45,158.3,3.2),V(-1.3,158.18,3.6),V(-1.2,158.05,3.95),V(-1.14,157.92,4.4),V(-1.1,157.82,4.9),V(-1.06,157.74,5.4),ringAt(3,4.9)]),ball=(c,t,k)=>add(R,new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:c})),t,75,k);
- const DEC=Array.from({length:10},(_,i)=>({m:ball(0xff7ad9,'비충혈제거제: 시누소이드를 수축시킴','ostium'),i:3-i%4,f:[.7,1.5,2.4,5.6,3.3][i%5]+(i>4?.35:0),t0:.02+i*.018})),APA=Array.from({length:9},(_,i)=>({m:ball(0xb58cff,'진통제(아세트아미노펜, NSAID): 통증을 줄임','s_max'),u:.36+i*.075,a:i*2.1,t0:.02+i*.016}));
+ const DEC=Array.from({length:10},(_,i)=>({m:ball(0xff7ad9,'비충혈제거제: 시누소이드를 수축시킴','ostium'),i:3-i%4,f:[.7,1.5,2.4,5.6,3.3][i%5]+(i>4?.35:0),t0:.02+i*.018})),APA=Array.from({length:9},(_,i)=>({m:ball(0xb58cff,'진통제(아세트아미노펜, NSAID): 통증을 줄임','s_max'),u:.2+i*.06,a:i*2.1,t0:.02+i*.016}));
  const parts=root.children.flatMap(g=>g.children);let seen=null;
  function shape(x){s=x;const o=Object.assign(now,state(x));collar(R.ring.geometry,o.rl,o.sw);if(seen===null)collar(sides[1].ring.geometry,RL,0);HR.value=lumen(0,o.rl)*.98;R.b.value=o.sw;BAD.value=o.con;concha(o.con);
   R.pr.value=mix(.62,2.05,o.sw);R.pd.value=mix(0,-.055,o.sw);sides[1].pr.value=.62;Object.assign(R.u.front,{value:o.front});R.u.cut.value=o.cut;R.u.refill.value=o.refill;R.u.plug.value=o.plug;R.u.rl.value=o.rl;tunnel(R.cil,o.rl,o.plug);
@@ -104,7 +104,7 @@ export function createSinus({M,dark,far,cam,ctl}){
   if(o.pain>.01){const c=PAIN[dark.value];ache.forEach((m,i)=>{const u=m.material.uniforms;u.c.value=c;if(i){const f=(time*.45+i/2)%1;u.g.value=.03+.3*f;u.al.value=Math.min(1,f*6)*(1-f)*.9;}else{u.g.value=.02;u.al.value=.72+.28*Math.sin(time*5.6);}});const u=tooth.material.uniforms;u.c.value=c;u.g.value=.01;u.al.value=.6+.2*Math.sin(time*5.6);}
   gap.material.color.setHex(dark.value?0x2b2f36:0xffffff);
   const d=o.drug;for(const e of DEC){const k=ss(e.t0,e.t0+.2,d)*.62+ss(e.t0+.18,e.t0+.36,d)*.38;e.m.visible=d>e.t0;if(!e.m.visible)continue;if(k<.62)stemRed.getPoint(k/.62,e.m.position).add(V(0,.03,0));else{const v=(k-.62)/.38,f=mix(4.9-TAU*(e.f>4.9-TAU/2?0:1),e.f,v),i=mix(3,e.i,v),t=mix(RING[Math.floor(i)],RING[Math.min(3,Math.ceil(i))],i%1)+.035*Math.sin(2*f+i*1.7),r=W0+R.pd.value+PR*R.pr.value+.012;e.m.position.copy(on(t,f,r*(1+.03*Math.sin(3*f+i*2.1))));}e.m.scale.setScalar(.028*Math.min(1,(d-e.t0)*14));}
-  for(const e of APA){const k=ss(e.t0,e.t0+.42,d);e.m.visible=d>e.t0;if(!e.m.visible)continue;PIPE.getPointAt(Math.min(1,e.u*k+.0),e.m.position);e.m.position.addScaledVector(q.copy(e.m.position).sub(SC).normalize(),-.04);e.m.scale.setScalar(.03*Math.min(1,(d-e.t0)*14));}}
+  for(const e of APA){const k=ss(e.t0,e.t0+.42,d);e.m.visible=d>e.t0;if(!e.m.visible)continue;PIPE.getPointAt(Math.min(1,e.u*k+.0),e.m.position);e.m.position.addScaledVector(q.copy(e.m.position).sub(SC).normalize(),-.04);e.m.scale.setScalar(.036*Math.min(1,(d-e.t0)*14));}}
  // 시누소이드와 이어진 혈관의 자리: 붉은 쪽은 동맥, 그물에서 나온 파란 쪽은 정맥
  const vessel=h=>{if(!sides.some(S=>S.plex===h.object))return'';const at=k=>PG.attributes[k].getX(h.face.a);return at('red')>.4?'동맥(Artery): 시누소이드로 피를 보냄':at('bag')<.35?'정맥(Vein): 시누소이드의 피가 나감':'';};
  return{root,way,parts,shape,beat,vessel};}
