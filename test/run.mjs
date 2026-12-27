@@ -1,5 +1,5 @@
 // 검사: node test/run.mjs [이름...]            오류가 하나라도 있으면 실패
-// 화면: node test/run.mjs shot motion|runny|ostium 단계(0~400) [r|l|f|u|d] [확대 횟수] [light]   -> test/out/*.jpg
+// 화면: node test/run.mjs shot motion|runny|ostium|rinse 단계(0~500) [r|l|f|u|d] [확대 횟수] [light]   -> test/out/*.jpg
 import {readFileSync as r,writeFileSync as w,mkdirSync,mkdtempSync,rmSync,existsSync} from 'fs';
 import {execFile} from 'child_process';
 import {tmpdir} from 'os';
