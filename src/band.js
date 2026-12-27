@@ -1,0 +1,22 @@
+// 입으로 드나드는 공기: 코의 공기 띠(motion.js)와 같은 색과 화살표를 쓰는 띠 하나, 그리고 그 띠가 지나도록 입을 벌리는 함수
+import * as THREE from 'three';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},UP=V(0,1,0);
+export const IN=[0xf2f7ff,0x2b6ca3],EX=[0xb9a6ff,0x7a5cf0]; // 들숨과 날숨의 색 [어두운 배경, 밝은 배경]
+export const MOUTH=[[0,152.55,12.4],[0,152.85,11],[0,153.05,9.7],[0,153.2,8.7],[0,153.85,7.5],[0,154.28,6.2],[0,154.36,4.8],[0,154.2,3.4],[0,153.6,2.35],[0,152.6,1.72],[0,151,1.5],[0,149,1.35],[0,147.4,1.4],[0,146,1.15],[0,143.75,.8]];
+// P: 지나는 점, a: 좌우 반폭, b: 두께의 반. ends: 양 끝에서 가늘어지는 길이
+export function band({P,a=.17,b=.13,name,dark,ends=1.6}){
+ const c=new THREE.CatmullRomCurve3(P.map(q=>Array.isArray(q)?V(...q):q)),len=c.getLength(),N=Math.ceil(len*9),K=20,L=c.getSpacedPoints(N),pos=[],nor=[],ix=[],al=[],X=V(1,0,0);
+ L.forEach((e,i)=>{const t=L[Math.min(N,i+1)].clone().sub(L[Math.max(0,i-1)]).normalize(),n=t.clone().cross(X).normalize(),s=X.clone().addScaledVector(t,-t.x).normalize(),w=.3+.7*ss(0,ends,Math.min(i,N-i)/N*len);
+  for(let k=0;k<=K;k++){const f=k/K*6.28319,C=Math.cos(f),S=Math.sin(f),p=s.clone().multiplyScalar(Math.sign(C)*Math.sqrt(Math.abs(C))*a*w).addScaledVector(n,Math.sign(S)*Math.sqrt(Math.abs(S))*b*w),m=s.clone().multiplyScalar(C/a).addScaledVector(n,S/b).normalize();pos.push(e.x+p.x,e.y+p.y,e.z+p.z);nor.push(m.x,m.y,m.z);al.push(i/N*len);if(i<N&&k<K){const h=i*(K+1)+k;ix.push(h,h+1,h+K+1,h+1,h+K+2,h+K+1);}}});
+ const g=new THREE.BufferGeometry();for(const [k,v,d] of[['position',pos,3],['normal',nor,3],['al',al,1]])g.setAttribute(k,new THREE.Float32BufferAttribute(v,d));g.setIndex(ix);
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:new THREE.Color()},k:{value:0},cut:{value:new THREE.Vector2(-9,99)}},vertexShader:'attribute float al;varying vec3 n,v;varying float l;void main(){l=al;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1.);v=-q.xyz;gl_Position=projectionMatrix*q;}',fragmentShader:'uniform vec3 c;uniform float k;uniform vec2 cut;varying vec3 n,v;varying float l;void main(){float e=smoothstep(cut.x-.5,cut.x+.5,l)*(1.-smoothstep(cut.y-.5,cut.y+.5,l));if(k*e<.01)discard;float d=abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(c,k*e*(.75+.75*pow(1.-d,2.)));}'}));
+ const n=Math.round(len/1.5),ar=new THREE.InstancedMesh(new THREE.ConeGeometry(.85,2.9,20),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}),n),D=new THREE.Object3D();m.renderOrder=60;ar.renderOrder=61;for(const q of[m,ar]){q.frustumCulled=false;q.userData.t=name;}
+ // ms: 화살표가 나아간 거리, env: 화살표 크기, k: 진하기, out: 나가는 숨, cut: 띠가 보이는 구간
+ return{m,ar,len,set({ms=0,env=1,k=1,out=false,big=.115,cut}){const C=(out?EX:IN)[dark.value],u=m.material.uniforms;m.visible=ar.visible=k>.01;if(!m.visible)return;u.c.value.setHex(C);u.k.value=(dark.value?.42:.32)*k;if(cut)u.cut.value.set(...cut);ar.material.color.setHex(C);ar.material.opacity=Math.min(1,k);
+  for(let i=0;i<n;i++){const x=((((i+.5)/n+ms/len)%1)+1)%1,j=Math.min(N-1,Math.floor(x*N)),f=Math.min(1,x*7,(1-x)*7)*(cut?ss(cut[0]-.3,cut[0]+.6,x*len)*(1-ss(cut[1]-.6,cut[1]+.3,x*len)):1);D.position.lerpVectors(L[j],L[j+1],x*N-j);const t=L[j+1].clone().sub(L[j]).normalize();D.quaternion.setFromUnitVectors(UP,out?t.negate():t);D.scale.setScalar(big*env*f*ss(.2,.55,f)+1e-5);D.updateMatrix();ar.setMatrixAt(i,D.matrix);}ar.instanceMatrix.needsUpdate=true;ar.boundingSphere=null;}};}
+// 입 벌리기: 얼굴 피부는 겹친 조각으로 되어 있어, 윗입술 조각은 조금 올리고 아랫입술과 턱 조각은 내림. 턱뼈는 이 화면에 없음
+export function mouth(g){const p=g.attributes.position,n=p.count,R=Int32Array.from({length:n},(_,i)=>i),at=i=>{while(R[i]!==i)i=R[i]=R[R[i]];return i;},x=g.index.array,H=new Map();
+ for(let i=0;i<n;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();if(H.has(k))R[at(i)]=at(H.get(k));else H.set(k,i);}for(let i=0;i<x.length;i+=3){R[at(x[i])]=at(x[i+1]);R[at(x[i+1])]=at(x[i+2]);}
+ const top=new Map();for(let i=0;i<n;i++)if(Math.abs(p.getX(i))<1.5&&p.getZ(i)>7)top.set(at(i),Math.max(top.get(at(i))??-9,p.getY(i)));
+ const L=[];for(let i=0;i<n;i++){const X=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i);if(X>2.9||z<7||y>154.9||y<149.6)continue;const lo=(top.get(at(i))??(y<153.3?0:200))<153.5,f=1-ss(.5,2.75,X),k=lo?-ss(149.6,152.6,y)*f*.62:(1-ss(153.4,154.7,y))*f*.13;if(Math.abs(k)>.002)L.push([i,y,k]);}
+ let old=0;return v=>{if(v===old)return;old=v;for(const [i,y,k] of L)p.setY(i,y+k*v);p.needsUpdate=true;};}
