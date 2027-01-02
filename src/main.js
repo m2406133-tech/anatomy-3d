@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LO,SP,GEO} from './geo.js';
-import {TON} from './oral.js';
+import {LOW,SPAN,SKIN} from './skin.js';
+import {TCOL,tonsils,dress as grain} from './tonsil.js';
 import {createMotion,WAY,SINUS} from './motion.js';
 import {bi} from './names.js';
 // id: [group, 이름, 영문, 색, 설명[], 출처, 모식 여부]
@@ -23,7 +24,7 @@ hypopharynx:['인두와 편도','후두인두','Laryngopharynx, Hypopharynx',0xb
 tube:['인두와 편도','유스타키오관','Eustachian tube',0xc07be0,['얇지만 점막이 있어서 감기 때 비강처럼 붓고 좁아짐','기침, 재채기가 바이러스를 중이로 밀어 넣음 → 중이염'],'3강, 5강','모델에 없는 구조라 통로 모양으로 그려 넣었습니다. 기침과 재채기가 원인이라는 설명은 Part5의 내용이고, 감기약 강의록은 코를 세게 풀 때 분비물이 밀려갈 가능성을 말합니다.'],
 ear:['인두와 편도','중이 이소골','Auditory ossicles',0xf0e2b8,['유스타키오관의 반대쪽 끝','이 모델에서는 중이의 위치를 이소골로 표시'],'3강'],
 adenoid:['인두와 편도','인두편도','Pharyngeal tonsil, Adenoid',0xe07a52,['편도 4개(인두, 이관, 구개, 설편도) 중 하나','외부 물질과 가장 먼저 싸우는 면역기관'],'1강','모델에 없는 구조라 위치에 맞춰 그려 넣었습니다.'],
-tonsil:['인두와 편도','구개편도','Palatine tonsil',0xe8936f,['입을 벌렸을 때 보이는 편도','콧물과 기침 없이 목만 아프고 비대 → 세균성 인두염부터 생각하기'],'1강','모델의 구개편도가 인두 바깥의 높은 자리에 있어, 감기약 강의록 PDF 35쪽 그림에 맞춰 연구개 아래 양옆으로 옮겼습니다.'],
+tonsil:['인두와 편도','구개편도','Palatine tonsil',TCOL,['입을 벌렸을 때 보이는 편도','콧물과 기침 없이 목만 아프고 비대 → 세균성 인두염부터 생각하기'],'1강','모델의 구개편도가 인두 바깥의 높은 자리에 있어, 감기약 강의록 PDF 35쪽 그림에 맞춰 연구개 아래 양옆에 새로 그렸습니다. 인두염 움직임의 평소 모습과 같은 것입니다.'],
 t_tub:['인두와 편도','이관편도','Tubal tonsil',0xf09a4a,['편도 4개(인두, 이관, 구개, 설편도) 중 하나','유스타키오관이 열리는 곳 옆에 위치'],'1강','모델에 없는 구조라 위치에 맞춰 그려 넣었습니다. 위치 설명은 해부학 보충입니다.'],
 t_ling:['인두와 편도','설편도','Lingual tonsil',0xf0a27c,['편도 4개(인두, 이관, 구개, 설편도) 중 하나','혀뿌리에 위치'],'1강','모델에 없는 구조라 혀뿌리 표면에 그려 넣었습니다. 위치 설명은 해부학 보충입니다.'],
 tongue:['인두와 편도','혀','Tongue',0xc4666e,['구인두와 후두개의 위치를 가늠하는 용도'],'해부학 보충'],
@@ -50,7 +51,7 @@ b_palatine:['뼈와 피부','구개골','Palatine bone',0xcabf9f,['입천장의 
 b_mandible:['뼈와 피부','아래턱뼈와 아랫니','Mandible, lower teeth',0xd6cab0,['혀와 목의 위치를 가늠하는 용도'],'해부학 보충'],
 b_hyoid:['뼈와 피부','목뿔뼈','Hyoid bone',0xd9ceb2,['혀뿌리와 후두 사이에 있는 뼈'],'해부학 보충'],
 b_zygoma:['뼈와 피부','광대뼈','Zygomatic bone',0xd5c9ae,['상악골의 바깥쪽에 붙음'],'해부학 보충'],
-skin:['뼈와 피부','얼굴 피부','Skin',0xd9a88c,['겉에서 본 위치를 가늠하는 용도'],'해부학 보충']};
+skin:['뼈와 피부','얼굴 피부','Skin',0xd9a88c,['겉에서 본 위치를 가늠하는 용도'],'해부학 보충','모델의 피부가 여러 조각으로 나뉘어 있어, 이음새 없이 한 장으로 다시 만들었습니다. 눈과 귀의 자리는 비어 있습니다.']};
 const GRP={부비동:'Paranasal sinuses',비강:'Nasal cavity','인두와 편도':'Pharynx, tonsils',후두:'Larynx',신경:'Nerves','뼈와 피부':'Bones, skin'};
 for(const s of Object.values(S)){s[0]+=`(${GRP[s[0]]})`;s[1]+=`(${s[2]})`;}
 // 감기약 강의록 PDF에서 근거가 되는 쪽 (인쇄된 쪽수 + 5)
@@ -77,7 +78,8 @@ const M={}, LINE={}, FREE={}, RES={value:new THREE.Vector2(1,1)}, EDGE={value:ne
 let count=0; function make(k,g){
  const m=new THREE.MeshStandardMaterial({color:S[k][3],roughness:.58,side:THREE.DoubleSide});
  m.userData.cap={value:0}; m.userData.glass={value:0}; // cap: 잘린 면을 단색으로 메움, glass: 가운데는 비치고 윤곽은 남는 반투명
- m.onBeforeCompile=s=>{s.uniforms.cap=m.userData.cap;s.uniforms.glass=m.userData.glass;s.uniforms.edge=EDGE;s.fragmentShader='uniform float cap,glass;uniform vec3 edge;\n'+s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n if(glass>.5){float e=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),1.8);gl_FragColor=vec4(mix(gl_FragColor.rgb,edge,e*.45),mix(.2,.9,e));}\n if(cap>.5&&!gl_FrontFacing)gl_FragColor=vec4(sRGBTransferOETF(vec4(diffuse*.62+emissive,1.)).rgb,opacity);');};
+ if(k==='tonsil'){m.roughness=.3;m.customProgramCacheKey=()=>'tonsil';}
+ m.onBeforeCompile=s=>{if(k==='tonsil')grain(s);s.uniforms.cap=m.userData.cap;s.uniforms.glass=m.userData.glass;s.uniforms.edge=EDGE;s.fragmentShader='uniform float cap,glass;uniform vec3 edge;\n'+s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n if(glass>.5){float e=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),1.8);gl_FragColor=vec4(mix(gl_FragColor.rgb,edge,e*.45),mix(.2,.9,e));}\n if(cap>.5&&!gl_FrontFacing)gl_FragColor=vec4(sRGBTransferOETF(vec4(diffuse*.62+emissive,1.)).rgb,opacity);');};
  if(WALL.includes(k)){m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=0;}
  const o=new THREE.Mesh(g,m); o.userData.k=k; scene.add(o);
  // 반투명 구조의 바깥 윤곽선: 본체가 스텐실에 찍은 자리 밖으로 삐져나온 부분만 그림
@@ -85,11 +87,10 @@ let count=0; function make(k,g){
  const l=new THREE.MeshBasicMaterial({color:0x8fe3ff,side:THREE.DoubleSide,transparent:true,depthWrite:false,stencilWrite:true,stencilRef:n,stencilFunc:THREE.NotEqualStencilFunc});
  l.onBeforeCompile=s=>{s.uniforms.res=RES;s.vertexShader='uniform vec2 res;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vec2 d=(projectionMatrix*vec4(normalMatrix*normal,0.)).xy*res; gl_Position.xy+=d/max(length(d),1e-5)*4./res*gl_Position.w;');};
  const e=new THREE.Mesh(g,l); e.visible=false; e.renderOrder=2*n+1; scene.add(e); return[o,e];}
-for(const k in S){const [p,f]=GEO[k],q=dec(p,Uint16Array),a=new Float32Array(q.length);
- for(let i=0;i<q.length;i++)a[i]=q[i]/65535*SP+LO[i%3];
- // 구개편도: 모델에는 인두 바깥의 높은 자리에 있어, 연구개 아래 구인두의 양옆으로 옮김(감기약 강의록 PDF 35쪽 그림)
- if(k==='tonsil')for(let i=0;i<a.length;i+=3){const d=Math.sign(a[i]);a[i]=d*(TON.x+(a[i]*d-2.775)/.365*TON.a);a[i+1]=TON.y+(a[i+1]-155.535)/.485*TON.b;a[i+2]=TON.z+(a[i+2]-2.955)/.465*TON.c;}
- const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(a,3)); g.setIndex(new THREE.BufferAttribute(dec(f,Uint16Array),1)); g.computeVertexNormals();
+for(const k in S){const [p,f]=k==='skin'?SKIN:GEO[k],T=k==='tonsil'&&tonsils(),q=T?[]:dec(p,Uint16Array),a=T?T[0]:new Float32Array(q.length),[L,W]=k==='skin'?[LOW,SPAN]:[LO,SP]; // 피부는 조각 36개를 이음매 없이 이은 것(tools/skin.py)
+ for(let i=0;i<q.length;i++)a[i]=q[i]/65535*W+L[i%3];
+ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(a,3)); g.setIndex(new THREE.BufferAttribute(T?T[1]:dec(f,Uint16Array),1)); // 구개편도는 모델의 것이 인두 바깥의 높은 자리에 있어 쓰지 않고, 인두염 움직임과 같은 것을 씀
+ g.computeVertexNormals();
  [M[k],LINE[k]]=make(k,g);}
 // 떼어 낸 조각: st.off['구조:쪽']에 옮긴 만큼을 둠. 쪽은 0 전체, -1 환자 오른쪽, 1 왼쪽. 아직 붙어 있을 때만 윤곽(ghost)을 비쳐 보이고, 떨어진 뒤에는 원래 자리와 이어 주는 선(tie)만 남김
 // st.mir: 좌우가 양옆으로 대칭으로 벌어지는 구조. 두 조각을 늘 함께 다룸

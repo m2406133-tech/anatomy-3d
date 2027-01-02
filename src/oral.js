@@ -1,6 +1,7 @@
 // 벌린 입의 안쪽: 거울로 보듯 앞에서 구인두와 구개편도를 볼 수 있게, 아래턱과 아랫입술과 혀를 내리고 입안의 표면을 이어 그림
 // 이, 혀, 피부는 모델의 것을 움직인 것이고, 입천장, 구개활, 목젖, 구인두 뒤벽, 잇몸, 볼 안쪽은 구인두 모델의 치수에 맞춰 직접 그린 것. 구개편도의 자리는 감기약 강의록 PDF 35쪽 그림을 따름
 import * as THREE from 'three';
+import {slit} from './skin.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
 const HY=157.2,HZ=.6,ANG=.385,FWD=1.05; // 턱관절의 자리, 벌어지는 각도, 앞으로 나오는 거리
 const jaw=(p,o,w=1)=>{const a=ANG*o*w,c=Math.cos(a),n=Math.sin(a),y=p.y-HY,z=p.z-HZ;p.y=HY+y*c-z*n;p.z=HZ+z*c+y*n+FWD*o*w;return p;};
@@ -35,7 +36,6 @@ const ARC=[ // 뒤구개활: 구개편도의 뒤
 const WALL=curve([[0,0,1.17],[.3,0,1.19],[.6,0,1.25],[.95,0,1.42],[1.3,0,1.72],[1.6,0,2.1],[1.84,0,2.55],[2,0,3],[2.1,0,3.5]]);
 // 볼과 입술의 안쪽: 입술의 안쪽 가장자리에서 잇몸 둘레까지. 아래 절반은 턱을 따라 내려감
 const RING=curve([[0,154.75,8.75],[1,154.75,8.5],[1.9,154.7,7.9],[2.6,154.6,6.9],[3.05,154.4,5.7],[3.15,154,4.7],[3.12,153.2,4.2],[3.1,152.4,4.2],[3.08,151.7,4.6],[2.95,151.1,5.8],[2.5,150.75,6.9],[1.8,150.5,7.7],[1,150.35,8.1],[0,150.3,8.25]]);
-export const TON={x:1.66,y:153.08,z:2.52,a:.52,b:.95,c:.58}; // 구개편도: 연구개 아래 양옆, 앞구개활과 뒤구개활의 사이
 export function oral({M,face,dark}){
  const geo={},list=[],reg=(k,g)=>{geo[k]=g;list.push(g);return g;},Q=V(),O=V();
  reg('palate',sheet(88,36,patch(PAL),true));{const A=patch(ARC);reg('arch',sheet(64,14,A,true));}
@@ -54,9 +54,9 @@ export function oral({M,face,dark}){
  // 혀: 턱을 따라 내려가고, 뒤쪽은 더 눌려 구인두가 보이게 됨
  {const g=M.tongue.geometry.clone(),b=g.attributes.position.array.slice();g.setAttribute('position',new THREE.BufferAttribute(b.slice(),3));g.userData.set=o=>{const a=g.attributes.position;for(let i=0;i<a.count;i++){Q.fromArray(b,i*3);const h=ss(150.2,153.9,Q.y),z=Q.z,x=Q.x;jaw(Q,o,ss(2.2,5.6,z));Q.y-=o*h*(.95*ss(2.2,3.4,z)*(1-ss(5.2,7.4,z))+.12);Q.x=x*(1+.3*o*ss(3,4.6,z));Q.y-=.1*o*h*Math.exp(-((x/.22)**2));a.setXYZ(i,Q.x,Q.y,Q.z);}a.needsUpdate=true;g.computeVertexNormals();};reg('tongue',g);}
  reg('floor',sheet(40,24,(u,v,p,o)=>{const z=mix(3.1,7.9,v),w=2.5*Math.sqrt(Math.max(.02,1-((z-3.1)/5.2)**2.6));p.set((u*2-1)*w,151.55-.25*Math.cos((u*2-1)*1.57),z);return jaw(p,o,ss(2.6,5,z));},false));
- // 얼굴 피부와 입술. 피부 조각은 입술 사이에서 갈라져 있어, 그 선의 위아래로 나누어 움직임
- const FP=face.attributes.position,FN=face.attributes.normal,fb=FP.array.slice(),nb=FN.array.slice(),up=new Uint8Array(FP.count),act=[];{const c=comps(FP,face.index.array);for(const l of c.L){let t=-9,b=999,xm=0;for(const i of l){t=Math.max(t,FP.getY(i));b=Math.min(b,FP.getY(i));xm=Math.max(xm,Math.abs(FP.getX(i)));}const lip=b>LINE-.1&&t<154;for(const i of l)up[i]=lip||FP.getY(i)>153.05?1:0;}for(let i=0;i<FP.count;i++)if(FP.getY(i)<157)act.push(i);}
+ // 얼굴 피부와 입술. 피부는 입술 사이(slit)에서 갈라져 있어, 그 선의 위아래로 나누어 움직임
+ const FP=face.attributes.position,FN=face.attributes.normal,fb=FP.array.slice(),nb=FN.array.slice(),up=new Uint8Array(FP.count),act=[];for(let i=0;i<FP.count;i++){const x=FP.getX(i),y=FP.getY(i),z=FP.getZ(i);up[i]=y>slit(x,z)?1:0;if(y<157)act.push(i);}
  // 입술의 붉은 부분: 정점마다 0~1
- {const k=new Float32Array(FP.count);for(let i=0;i<FP.count;i++){const X=Math.abs(FP.getX(i)),y=FP.getY(i),z=FP.getZ(i);if(X>2.75||z<7.3)continue;const h=y<LINE?(LINE-y)/(.66*(1-.6*(X/2.7)**2)):(y-LINE)/(.66*(1-.55*(X/2.7)**2)+.12*Math.exp(-(((X-.42)/.3)**2)));k[i]=(1-ss(.82,1.08,h))*(1-ss(2.3,2.62,X));}face.setAttribute('lip',new THREE.BufferAttribute(k,1));}
+ {const k=new Float32Array(FP.count);for(let i=0;i<FP.count;i++){const x=FP.getX(i),X=Math.abs(x),y=FP.getY(i),z=FP.getZ(i);if(X>2.75||z<7.3)continue;const e=y-slit(x,z),h=e<0?-e/(.66*(1-.6*(X/2.7)**2)):e/(.5*(1-.55*(X/2.7)**2)+.1*Math.exp(-(((X-.42)/.3)**2)));k[i]=(1-ss(.82,1.08,h))*(1-ss(2.3,2.62,X));}face.setAttribute('lip',new THREE.BufferAttribute(k,1));}
  let now=-1;const setFace=o=>{const m=V();for(const i of act){Q.fromArray(fb,i*3);const y=Q.y,x=Q.x;skin(Q,o,up[i]);FP.setXYZ(i,Q.x,Q.y,Q.z);if(!up[i]){const a=ANG*o*low(x,y),c=Math.cos(a),n=Math.sin(a);m.fromArray(nb,i*3);FN.setXYZ(i,m.x,m.y*c-m.z*n,m.z*c+m.y*n);}}FP.needsUpdate=FN.needsUpdate=true;};
  return{geo,jaw,WALL,open(o){if(Math.abs(o-now)<1e-4)return;now=o;for(const g of list)if(g.userData.set){g.userData.set(o);g.boundingSphere=null;}setFace(o);},off(){now=-1;FP.array.set(fb);FN.array.set(nb);FP.needsUpdate=FN.needsUpdate=true;}};}

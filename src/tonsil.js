@@ -1,0 +1,20 @@
+// 구개편도의 모양과 무늬: 전체 보기(main.js)와 인두염 움직임(pharyngitis.js)이 같은 것을 씀
+import * as THREE from 'three';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+export const TON={x:1.66,y:153.08,z:2.52,a:.52,b:.95,c:.58},TCOL=0xe0907c; // 자리, 크기, 색: 연구개 아래 양옆, 앞구개활과 뒤구개활의 사이(감기약 강의록 PDF 35쪽 그림)
+export const NOISE='float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
+const NS=26;export const SEED=Array.from({length:NS},(_,i)=>{const y=1-(i+.5)/NS*2,r=Math.sqrt(1-y*y),a=i*2.39996+.5*Math.sin(i*3.1);return V(r*Math.cos(a),y+.06*Math.sin(i*7.),r*Math.sin(a)).normalize();});
+// 반지름이 1인 울퉁불퉁한 덩이. d: -1 오른쪽, 1 왼쪽(뒤집은 모양)
+export function lump(d){const g=new THREE.SphereGeometry(1,60,44),p=g.attributes.position,q=V();for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i);const k=1+.028*Math.sin(q.x*6+1)*Math.sin(q.y*7)+.022*Math.sin(q.y*11+q.z*6);p.setXYZ(i,q.x*k,q.y*k,q.z*k);}
+ if(d>0){g.scale(-1,1,1);const x=g.index.array;for(let i=0;i<x.length;i+=3)[x[i],x[i+1]]=[x[i+1],x[i]];}g.computeVertexNormals();return g;}
+// tf: x 얕은 골, y 홈(Crypt), z 삼출물, w 막처럼 덮은 삼출물. 홈은 세 조각이 만나는 자리에 생기고, 삼출물은 홈에서 시작해 골을 따라 이어짐. ex, mm: 각각이 퍼진 정도. sd0: 오른쪽 1, 왼쪽 -1
+export const TF='uniform float ex,mm;uniform vec3 sd[26];vec3 tq(vec3 p){vec3 q=normalize(vec3(p.x*sd0,p.yz));return q+.075*sin(q.yzx*8.+vec3(0.,2.,4.))+.03*sin(q.zxy*19.);}vec4 tf(vec3 q){float a=9.,b=9.,c=9.;for(int i=0;i<26;i++){float l=distance(q,sd[i]);if(l<a){c=b;b=a;a=l;}else if(l<b){c=b;b=l;}else c=min(c,l);}float e=b-a,pit=1.-smoothstep(.04,.13,c-a),fu=1.-smoothstep(.0,.085,e),n=vn(q*2.1+4.)*.75+vn(q*5.)*.25,on=ex*1.02-n*.95-.22,w=.105*smoothstep(0.,.2,on)*(.75+.5*vn(q*9.)),x=smoothstep(w,w*.72,e)*step(.001,on);float mb=vn(q*1.7+7.)*.62+vn(q*4.3+2.)*.26+vn(q*11.)*.12,mk=smoothstep(0.,.035,mb-mix(1.05,.47,mm))*step(.01,mm);return vec4(fu,pit,max(x,pit*smoothstep(.02,.1,on)),mk);}float hf(vec3 p){vec4 m=tf(tq(p));return-.018*m.x-.035*m.y+.05*m.z+.05*m.w;}';
+// red: 붉은 정도(rd는 그 색)
+export const TBODY='vec3 q=tq(wp);vec4 m=tf(q);C=mix(C,rd*1.5,red*red*.86);C*=1.-.16*m.x;C=mix(C,C*.45,m.y);C=mix(C,vec3(.93,.90,.76),m.z*.96);C=mix(C,vec3(.84,.80,.70)*(.86+.22*vn(q*vec3(7.,16.,7.))),m.w*.95);C*=.95+.1*vn(q*12.);',RED='vec3 rd=vec3(.66,.075,.085);';
+// 젖은 점막의 굴곡(hf)과 빛
+export const BUMP='{vec3 wx=dFdx(wp),wy=dFdy(wp);float h0=hf(wp),hx=hf(wp+wx)-h0,hy=hf(wp+wy)-h0;vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);normal=normalize(abs(dt)*normal-sign(dt)*(hx*r1+hy*r2));}',SHINE=(head,spec)=>'{float f=max(0.,dot(normal,normalize(vViewPosition)));outgoingLight=outgoingLight*.55+diffuseColor.rgb*(f*'+head.toFixed(2)+'+.06)+vec3(1.)*pow(f,60.)*'+spec+';}\n#include <opaque_fragment>';
+// 전체 보기의 구개편도: 두 쪽을 한 모양으로 합치고, 같은 무늬를 입힘
+export function tonsils(){const P=[],I=[];for(const d of[-1,1]){const g=lump(d),p=g.attributes.position,n=P.length/3;for(let i=0;i<p.count;i++)P.push(d*TON.x+p.getX(i)*TON.a,TON.y+p.getY(i)*TON.b,TON.z+p.getZ(i)*TON.c);for(const i of g.index.array)I.push(i+n);}return[new Float32Array(P),new Uint16Array(I)];}
+export function dress(s){const n=v=>Number(v).toFixed(3);Object.assign(s.uniforms,{ex:{value:0},mm:{value:0},sd:{value:SEED}});
+ s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n wp=vec3((${n(TON.x)}-abs(position.x))/${n(TON.a)},(position.y-${n(TON.y)})/${n(TON.b)},(position.z-${n(TON.z)})/${n(TON.c)});`);
+ s.fragmentShader='varying vec3 wp;const float red=0.,sd0=1.;'+NOISE+TF+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec3 C=diffuseColor.rgb;'+RED+TBODY+'diffuseColor.rgb=C;}').replace('#include <normal_fragment_maps>',BUMP).replace('#include <opaque_fragment>',SHINE(.62,'.15'));}

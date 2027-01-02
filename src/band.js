@@ -1,5 +1,6 @@
 // 입으로 드나드는 공기: 코의 공기 띠(motion.js)와 같은 색과 화살표를 쓰는 띠 하나, 그리고 그 띠가 지나도록 입을 벌리는 함수
 import * as THREE from 'three';
+import {slit} from './skin.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},UP=V(0,1,0);
 export const IN=[0xf2f7ff,0x2b6ca3],EX=[0xb9a6ff,0x7a5cf0]; // 들숨과 날숨의 색 [어두운 배경, 밝은 배경]
 export const MOUTH=[[0,152.55,12.4],[0,152.85,11],[0,153.05,9.7],[0,153.2,8.7],[0,153.85,7.5],[0,154.28,6.2],[0,154.36,4.8],[0,154.2,3.4],[0,153.6,2.35],[0,152.6,1.72],[0,151,1.5],[0,149,1.35],[0,147.4,1.4],[0,146,1.15],[0,143.75,.8]];
@@ -14,9 +15,6 @@ export function band({P,a=.17,b=.13,name,dark,ends=1.6}){
  // ms: 화살표가 나아간 거리, env: 화살표 크기, k: 진하기, out: 나가는 숨, cut: 띠가 보이는 구간
  return{m,ar,len,set({ms=0,env=1,k=1,out=false,big=.115,cut}){const C=(out?EX:IN)[dark.value],u=m.material.uniforms;m.visible=ar.visible=k>.01;if(!m.visible)return;u.c.value.setHex(C);u.k.value=(dark.value?.42:.32)*k;if(cut)u.cut.value.set(...cut);ar.material.color.setHex(C);ar.material.opacity=Math.min(1,k);
   for(let i=0;i<n;i++){const x=((((i+.5)/n+ms/len)%1)+1)%1,j=Math.min(N-1,Math.floor(x*N)),f=Math.min(1,x*7,(1-x)*7)*(cut?ss(cut[0]-.3,cut[0]+.6,x*len)*(1-ss(cut[1]-.6,cut[1]+.3,x*len)):1);D.position.lerpVectors(L[j],L[j+1],x*N-j);const t=L[j+1].clone().sub(L[j]).normalize();D.quaternion.setFromUnitVectors(UP,out?t.negate():t);D.scale.setScalar(big*env*f*ss(.2,.55,f)+1e-5);D.updateMatrix();ar.setMatrixAt(i,D.matrix);}ar.instanceMatrix.needsUpdate=true;ar.boundingSphere=null;}};}
-// 입 벌리기: 얼굴 피부는 겹친 조각으로 되어 있어, 윗입술 조각은 조금 올리고 아랫입술과 턱 조각은 내림. 턱뼈는 이 화면에 없음
-export function mouth(g){const p=g.attributes.position,n=p.count,R=Int32Array.from({length:n},(_,i)=>i),at=i=>{while(R[i]!==i)i=R[i]=R[R[i]];return i;},x=g.index.array,H=new Map();
- for(let i=0;i<n;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();if(H.has(k))R[at(i)]=at(H.get(k));else H.set(k,i);}for(let i=0;i<x.length;i+=3){R[at(x[i])]=at(x[i+1]);R[at(x[i+1])]=at(x[i+2]);}
- const top=new Map();for(let i=0;i<n;i++)if(Math.abs(p.getX(i))<1.5&&p.getZ(i)>7)top.set(at(i),Math.max(top.get(at(i))??-9,p.getY(i)));
- const L=[];for(let i=0;i<n;i++){const X=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i);if(X>2.9||z<7||y>154.9||y<149.6)continue;const lo=(top.get(at(i))??(y<153.3?0:200))<153.5,f=1-ss(.5,2.75,X),k=lo?-ss(149.6,152.6,y)*f*.62:(1-ss(153.4,154.7,y))*f*.13;if(Math.abs(k)>.002)L.push([i,y,k]);}
+// 입 벌리기: 얼굴 피부는 입술 사이(slit)에서 갈라져 있어, 그 위는 조금 올리고 아래는 턱과 함께 내림. 턱뼈는 이 화면에 없음
+export function mouth(g){const p=g.attributes.position,n=p.count,L=[];for(let i=0;i<n;i++){const x=p.getX(i),X=Math.abs(x),y=p.getY(i),z=p.getZ(i);if(X>2.5||z<6.5||y>154.9||y<149.6)continue;const f=1-ss(.5,2.45,X),k=y<slit(x,z)?-ss(149.6,152.6,y)*f*.62:(1-ss(153.4,154.7,y))*f*.13;if(Math.abs(k)>.002)L.push([i,y,k]);}
  let old=0;return v=>{if(v===old)return;old=v;for(const [i,y,k] of L)p.setY(i,y+k*v);p.needsUpdate=true;};}

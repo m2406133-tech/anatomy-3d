@@ -63,9 +63,11 @@ STEPS.epiglottitis=[
 STEPS.pharyngitis=[
 ['평소','입을 벌리면 혀 위로 구인두가 보입니다. 연구개 아래 양옆에 구개편도가 있습니다. 편도는 밖에서 들어온 물질과 가장 먼저 싸우는 면역기관입니다.','Part5 1강, 교재 4, 5쪽. 감기약 강의록 PDF 35쪽'],
 ['바이러스성','인두염의 대부분은 바이러스가 원인입니다. 목이 붉고 아프지만 편도가 커지지 않아, 구인두의 뒤벽이 넓게 보입니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 31쪽. 뒤벽의 오돌토돌한 모양은 PDF 31쪽 사진을 따랐습니다.'],
-['세균이 닿음','바이러스성과 비교하려고 평소 모습에서 다시 시작합니다. 입으로 들어온 세균이 편도에 닿습니다. 가장 흔한 세균은 A군 연쇄상구균입니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 35쪽'],
+['단핵구증','바이러스성의 하나로, EB 바이러스(EBV)가 대표적인 원인이며 침으로 전파됩니다. 편도가 붓고 흰 삼출물이 덮어, 세균이 일으킨 인두염과 겉모습으로 구별하기 어렵습니다. 간과 비장도 커집니다. 바이러스이므로 항생제를 쓰지 않습니다.','Part5 1강, 교재 6쪽. 감기약 강의록 PDF 33쪽. 편도의 모양은 PDF 33쪽 사진을 따랐습니다.'],
+['세균이 닿음','앞의 두 경우와 비교하려고 평소 모습에서 다시 시작합니다. 입으로 들어온 세균이 편도에 닿습니다. 가장 흔한 세균은 A군 연쇄상구균입니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 35쪽'],
 ['편도가 부음','양쪽 편도가 부어 구인두가 좁게 보이고, 편도의 표면에 흰 삼출물이 생깁니다. 콧물과 기침 없이 목만 심하게 아픈 경우가 많습니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 31쪽. 부은 정도와 삼출물의 모양은 PDF 31쪽 사진을 따랐습니다.'],
-['검사','아데노바이러스와 단핵구증도 편도에 삼출물을 만들어, 겉모습만으로는 구별하기 어렵습니다. 면봉으로 묻혀 세균을 확인한 뒤 항생제를 씁니다. 항생제는 10일간 모두 복용합니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30~32쪽']];
+['검사','아데노바이러스와 단핵구증도 편도에 삼출물을 만들어, 겉모습만으로는 구별하기 어렵습니다. 면봉으로 묻혀 세균을 확인한 뒤 항생제를 씁니다. 항생제는 10일간 모두 복용합니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30~32쪽'],
+['성홍열','같은 A군 연쇄상구균 인두염에 발진이 함께 나는 병입니다. 고열과 심한 목 통증이 있고, 하루 이틀 뒤 볼이 빨개지며 온몸에 붉은 발진이 퍼지고 딸기혀가 나타납니다. 항생제 치료가 필요합니다.','Part5 1강, 교재 6, 7쪽. 감기약 강의록 PDF 32, 33쪽. 혀의 모양은 PDF 33쪽 사진을 따랐습니다.']];
 const AIR=['오른쪽 공기(Air)','왼쪽 공기(Air)'];
 export const WAY=['cartilage','mucosa','middle','nasopharynx','palate','tongue','oropharynx','hypopharynx','epiglottis','larynx','vocal','trachea']; // 숨이 지나가는 길과 위치를 잡아 주는 혀
 const OPEN=['palate','tongue','oropharynx','teeth','mucosa','middle']; // 입을 벌린 움직임에서는 따로 그리거나 가려지는 구조
@@ -430,7 +432,7 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
   const w=cam.aspect>1.2;if(run){const t=V(w?.6:0,w?154.6:153.6,w?3.6:4.6);return fly(t.clone().addScaledVector(V(-1,.05,.45).normalize(),(w?30:32)*fit()),t,ms);}const t=c?O.clone().addScaledVector(RT,w?.6:0).addScaledVector(UP,w?-.3:-.45):V(w?1.2:0,152.6,w?3.6:5.5);fly(t.clone().addScaledVector(c?back:V(-1,.08,.8).normalize(),(c?7.6:44)*fit()),t,ms);}
  function tick(now){if(!on)return;const dt=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;if(breath)time+=dt;if(run&&breath&&s<.01&&goal===null&&rest0===Infinity){time=Math.ceil(time/10)*10+.72;rest0=time;} // 평소 단계는 들숨에서 시작함
 
-  let x=s;if(goal!==null){const v=run&&goal===1&&s<1?dt/9:run&&goal===2&&s>=1&&s<2?dt/4:run&&goal===5&&s>=4?dt/6:sinOn?dt/(sin.pace||5):dt*Math.max(.7,Math.abs(goal-s)*.9);/* 자극 단계는 바이러스가 들어와 옮겨지고 늘어나는 순서가 보이게, 반사 단계는 신호가 뇌를 거쳐 가는 순서가, 며칠 뒤는 사이토카인, 술잔세포, 끈적한 콧물의 순서가 보이게 천천히 */x=Math.abs(goal-s)<=v?goal:s+Math.sign(goal-s)*v;if(x===goal)goal=null;}
+  let x=s;if(goal!==null){const v=run&&goal===1&&s<1?dt/9:run&&goal===2&&s>=1&&s<2?dt/4:run&&goal===5&&s>=4?dt/6:sinOn?dt*Math.max(1/(sin.pace||5),sin.skip?Math.abs(goal-s)*.9-.9:0):dt*Math.max(.7,Math.abs(goal-s)*.9);/* 자극 단계는 바이러스가 들어와 옮겨지고 늘어나는 순서가 보이게, 반사 단계는 신호가 뇌를 거쳐 가는 순서가, 며칠 뒤는 사이토카인, 술잔세포, 끈적한 콧물의 순서가 보이게 천천히 */x=Math.abs(goal-s)<=v?goal:s+Math.sign(goal-s)*v;if(x===goal)goal=null;}
   else if(play){if(hold>0)hold-=dt;else{x=s+dt/(run&&s<1?9:run&&s<2?4:run&&s>=4?6:sinOn?sin.pace||5:3);if(Math.floor(x)>Math.floor(s)){x=Math.floor(x);hold=2.5;}if(x>=TOP()){x=TOP();play=false;}}}
   if(x!==s)set(x);else if(breath){if(sinOn){memo=null;sin.beat(time);}else beat(time);draw();}
   raf=requestAnimationFrame(tick);}
