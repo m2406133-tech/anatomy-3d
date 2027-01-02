@@ -60,14 +60,26 @@ STEPS.epiglottitis=[
 ['통증','침을 삼킬 때 아픕니다. 침을 흘리기도 합니다.','Part5 1강, 교재 4쪽. 감기약 강의록 PDF 33쪽'],
 ['좁은 기도','부은 후두개가 기도를 막을 수 있습니다. 공기가 지나는 길이 좁아져 숨쉬기 힘들어집니다.','Part5 1강, 교재 4쪽. 감기약 강의록 PDF 33, 34쪽'],
 ['기도 확보','심하면 관을 넣어(Intubation) 기도를 확보합니다. 입원이 필요합니다.','Part5 1강, 교재 4쪽']];
-STEPS.pharyngitis=[
+// 종류가 여럿인 움직임: 서로 다른 병이 이어지는 것처럼 보이지 않게 종류마다 단계를 따로 두고, 재생도 그 안에서만 함
+const KINDS={pharyngitis:[['바이러스성',[
 ['평소','입을 벌리면 혀 위로 구인두가 보입니다. 연구개 아래 양옆에 구개편도가 있습니다. 편도는 밖에서 들어온 물질과 가장 먼저 싸우는 면역기관입니다.','Part5 1강, 교재 4, 5쪽. 감기약 강의록 PDF 35쪽'],
-['바이러스성','인두염의 대부분은 바이러스가 원인입니다. 목이 붉고 아프지만 편도가 커지지 않아, 구인두의 뒤벽이 넓게 보입니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 31쪽. 뒤벽의 오돌토돌한 모양은 PDF 31쪽 사진을 따랐습니다.'],
-['단핵구증','바이러스성의 하나로, EB 바이러스(EBV)가 대표적인 원인이며 침으로 전파됩니다. 편도가 붓고 흰 삼출물이 덮어, 세균이 일으킨 인두염과 겉모습으로 구별하기 어렵습니다. 간과 비장도 커집니다. 바이러스이므로 항생제를 쓰지 않습니다.','Part5 1강, 교재 6쪽. 감기약 강의록 PDF 33쪽. 편도의 모양은 PDF 33쪽 사진을 따랐습니다.'],
-['세균이 닿음','앞의 두 경우와 비교하려고 평소 모습에서 다시 시작합니다. 입으로 들어온 세균이 편도에 닿습니다. 가장 흔한 세균은 A군 연쇄상구균입니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 35쪽'],
-['편도가 부음','양쪽 편도가 부어 구인두가 좁게 보이고, 편도의 표면에 흰 삼출물이 생깁니다. 콧물과 기침 없이 목만 심하게 아픈 경우가 많습니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 31쪽. 부은 정도와 삼출물의 모양은 PDF 31쪽 사진을 따랐습니다.'],
-['검사','아데노바이러스와 단핵구증도 편도에 삼출물을 만들어, 겉모습만으로는 구별하기 어렵습니다. 면봉으로 묻혀 세균을 확인한 뒤 항생제를 씁니다. 항생제는 10일간 모두 복용합니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30~32쪽'],
-['성홍열','같은 A군 연쇄상구균 인두염에 발진이 함께 나는 병입니다. 고열과 심한 목 통증이 있고, 하루 이틀 뒤 볼이 빨개지며 온몸에 붉은 발진이 퍼지고 딸기혀가 나타납니다. 항생제 치료가 필요합니다.','Part5 1강, 교재 6, 7쪽. 감기약 강의록 PDF 32, 33쪽. 혀의 모양은 PDF 33쪽 사진을 따랐습니다.']];
+['바이러스가 닿음','바이러스가 비인두에서 내려와 구인두의 뒤벽에 닿습니다. 인두염의 대부분은 바이러스가 원인입니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30쪽'],
+['목이 붉어짐','목이 붉고 아프지만 편도가 커지지 않아, 구인두의 뒤벽이 넓게 보입니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 31쪽. 뒤벽의 오돌토돌한 모양은 PDF 31쪽 사진을 따랐습니다.']]],
+['단핵구증',[
+['평소','입을 벌리면 혀 위로 구인두가 보입니다. 연구개 아래 양옆에 구개편도가 있습니다. 편도는 밖에서 들어온 물질과 가장 먼저 싸우는 면역기관입니다.','Part5 1강, 교재 4, 5쪽. 감기약 강의록 PDF 35쪽'],
+['바이러스가 닿음','침으로 옮은 바이러스가 입으로 들어와 편도에 닿습니다. EB 바이러스(EBV)가 대표적인 원인입니다.','Part5 1강, 교재 6쪽. 감기약 강의록 PDF 33쪽'],
+['편도가 부음','편도가 크게 붓고 회백색 삼출물이 막처럼 덮습니다. 실제로는 세균이 원인일 때와 겉모습으로 구별하기 어렵습니다. 간과 비장도 커집니다. 항생제는 쓰지 않습니다.','Part5 1강, 교재 6쪽. 감기약 강의록 PDF 33쪽. 편도의 모양은 PDF 33쪽 사진 한 장을 따랐습니다.']]],
+['세균성',[
+['평소','입을 벌리면 혀 위로 구인두가 보입니다. 연구개 아래 양옆에 구개편도가 있습니다. 편도는 밖에서 들어온 물질과 가장 먼저 싸우는 면역기관입니다.','Part5 1강, 교재 4, 5쪽. 감기약 강의록 PDF 35쪽'],
+['세균이 닿음','입으로 들어온 세균이 편도에 닿습니다. 가장 흔한 세균은 A군 연쇄상구균입니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 35쪽'],
+['편도가 부음','양쪽 편도가 부어 구인두가 좁게 보이고, 표면에 흰 삼출물이 줄과 점 모양으로 생깁니다. 콧물과 기침 없이 목만 심하게 아픈 경우가 많습니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30, 31쪽. 부은 정도와 삼출물의 모양은 PDF 31쪽 사진을 따랐습니다.'],
+['검사','아데노바이러스와 단핵구증도 편도에 삼출물을 만들어, 겉모습만으로는 구별하기 어렵습니다. 면봉으로 묻혀 세균을 확인한 뒤 항생제를 씁니다. 항생제는 10일간 모두 복용합니다.','Part5 1강, 교재 5쪽. 감기약 강의록 PDF 30~32쪽']]],
+['성홍열',[
+['평소','입을 벌리면 혀 위로 구인두가 보입니다. 연구개 아래 양옆에 구개편도가 있습니다. 편도는 밖에서 들어온 물질과 가장 먼저 싸우는 면역기관입니다.','Part5 1강, 교재 4, 5쪽. 감기약 강의록 PDF 35쪽'],
+['세균이 닿음','입으로 들어온 A군 연쇄상구균이 편도에 닿습니다. 세균성 인두염과 같은 세균입니다.','Part5 1강, 교재 6, 7쪽. 감기약 강의록 PDF 32쪽'],
+['편도가 부음','세균성 인두염처럼 편도가 붓습니다. 고열과 심한 목 통증이 있고, 콧물과 기침은 없습니다.','Part5 1강, 교재 6, 7쪽. 감기약 강의록 PDF 32쪽'],
+['발진과 딸기혀','하루 이틀 뒤 볼이 빨개지며 온몸에 붉은 발진이 퍼지고 딸기혀가 나타납니다. 항생제 치료가 필요합니다.','Part5 1강, 교재 6, 7쪽. 감기약 강의록 PDF 32, 33쪽. 혀의 모양은 PDF 33쪽 사진을 따랐습니다.']]]]};
+STEPS.pharyngitis=KINDS.pharyngitis[0][1];
 const AIR=['오른쪽 공기(Air)','왼쪽 공기(Air)'];
 export const WAY=['cartilage','mucosa','middle','nasopharynx','palate','tongue','oropharynx','hypopharynx','epiglottis','larynx','vocal','trachea']; // 숨이 지나가는 길과 위치를 잡아 주는 혀
 const OPEN=['palate','tongue','oropharynx','teeth','mucosa','middle']; // 입을 벌린 움직임에서는 따로 그리거나 가려지는 구조
@@ -197,9 +209,8 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
   // 콧물 막: 목이나 코 바닥에서 다른 콧물과 합쳐지는 곳까지 얇은 띠로 이어 줌
   const q=e.W[e.n],i=e.way.reduce((m,p,j)=>p.distanceToSquared(q)<e.way[m].distanceToSquared(q)?j:m,0);e.join=i/120;e.film=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(e.way.slice(0,i+1)),90,.04,8),new THREE.MeshBasicMaterial({color:0x9df0ea,transparent:true,opacity:.35,depthWrite:false}));e.film.renderOrder=63;e.film.userData.t='맑은 콧물';e.film.userData.run=true;e.film.frustumCulled=false;ves.add(e.film);}
  const NU=mu(NG.length),MUK=new THREE.MeshBasicMaterial({color:0x9df0ea});MU.material=NU.material=MUK;let FT=0,fPrev=0; // FT: 오른쪽 콧물이 흐른 시간. 끈적해지면 느리게 감
- // 눈물: 감기에 걸리면 늘어나 눈물길을 통해 코로 들어와 맑은 콧물에 더해짐 (교재 10쪽, 감기약 강의록 PDF 16쪽). 눈알과 눈물샘은 모델에 없어 단순하게 그림. 눈물길의 중심선은 모델(M.tear)에서 구함
+ // 눈물: 감기에 걸리면 늘어나 눈물길을 통해 코로 들어와 맑은 콧물에 더해짐 (교재 10쪽, 감기약 강의록 PDF 16쪽). 눈물샘은 모델에 없어 단순하게 그림. 눈알은 eye.js. 눈물길의 중심선은 모델(M.tear)에서 구함
  const EYE=V(-3.05,159,6.72),TEAR=new THREE.MeshBasicMaterial({color:0xd6ecff}),LGM=mat(0x9ccbff,.3),onEye=(...a)=>V(...a).normalize().multiplyScalar(1.13).add(EYE),DUCT=(()=>{const a=M.tear.geometry.attributes.position,B=Array.from({length:7},()=>[V(),0]);for(let i=0;i<a.count;i++){if(a.getX(i)>0)continue;const b=B[Math.min(6,Math.floor((159.4-a.getY(i))/2.7*7))];b[0].add(V().fromBufferAttribute(a,i));b[1]++;}return B.filter(b=>b[1]).map(b=>b[0].divideScalar(b[1]));})();
- {const e=new THREE.Mesh(new THREE.SphereGeometry(1.1,40,28),new THREE.MeshStandardMaterial({color:0xf4f1ec,roughness:.25,transparent:true,opacity:.3,depthWrite:false})),i=new THREE.Mesh(new THREE.SphereGeometry(1.115,32,10,0,6.2832,0,.46).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0x6b4a32,roughness:.4,transparent:true,opacity:.42,depthWrite:false}));e.renderOrder=56;i.renderOrder=57;for(const m of[e,i]){m.position.copy(EYE);m.userData={t:'눈(Eye)',run:true};ves.add(m);}}
  const LG={b:[[0,0,0],[.13,.05,-.05],[-.12,-.07,-.03],[.02,.09,-.14],[-.06,.03,-.2],[.16,.07,-.2]].map(q=>{const m=ball(LGM,'눈물샘(Lacrimal gland)');m.position.set(-4,159.82,6.95).add(V(...q));m.scale.setScalar(.1);m.userData.run=true;return m;}),nerve:new Tube(64,16,PAR),tw:[0,1].map(()=>new Tube(24,14,PAR)),end:[0,1,2].map(()=>foot(PAR)),bead:.034,sig:[0,1,2].map(i=>({f:i/3,m:ball(new THREE.MeshBasicMaterial({color:0xeafff0}),'부교감신경 신호: 눈물샘으로 감')})),
   way:new THREE.CatmullRomCurve3([V(-3.95,159.8,7.05),onEye(-.62,.5,.62),onEye(-.4,.15,.9),onEye(0,-.12,1),onEye(.42,-.1,.88),onEye(.74,.02,.62),V(-1.75,159.2,7.32),...DUCT,V(-1.08,156.3,6.82),V(-.92,155.85,6.9),V(-.62,155.58,7.05),...TO[1].slice(1)]).getSpacedPoints(120)};for(const m of[LG.nerve.m,...LG.tw.map(t=>t.m),...LG.end])m.userData={t:'부교감신경: 눈물샘으로 감',run:true};for(const q of LG.sig)q.m.userData.run=true;
  const TR=mu(1);TR.material=TEAR;TR.userData.t='눈물(Tear)';LG.join=LG.way.reduce((m,p,j)=>p.distanceToSquared(TO[1][2])<LG.way[m].distanceToSquared(TO[1][2])?j:m,0)/120;LG.film=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(LG.way.slice(0,LG.join*120+1)),90,.04,8),new THREE.MeshBasicMaterial({color:0xd6ecff,transparent:true,opacity:.35,depthWrite:false}));LG.film.renderOrder=63;LG.film.frustumCulled=false;LG.film.userData={t:'눈물(Tear)',run:true};ves.add(LG.film);
@@ -418,12 +429,15 @@ export function createMotion({scene,M,cam,ctl,stage,draw,fly,fit,untag,slow,PHON
  // 조작판
  let on=false,play=false,goal=null,hold=0,raf=0,prev=0,time=slow?1e4+2.5:1e4,breath=!slow,auto=false; // auto: 원인 단계로 넘어갈 때 하비갑개로 한 번 다가감
  const TOP=()=>STEP.length-1,stepOf=()=>Math.min(STEP.length,Math.ceil(s-.02)+1),btn=Array.from({length:Math.max(...Object.values(STEPS).map(L=>L.length))},(_,i)=>{const b=document.createElement('button');b.onclick=()=>jump(i);$('#steps').append(b);return b;});
+ // 종류(인두염의 원인)를 고르면 그 종류의 평소 단계부터 다시 시작함
+ const typ=Array.from({length:Math.max(...Object.values(KINDS).map(L=>L.length))},(_,i)=>{const b=document.createElement('button');b.onclick=()=>{lay(kind,i);set(0);};$('#types').append(b);return b;});
+ function lay(k,t){if(KINDS[k]){STEP=KINDS[k][t][1];sin.type(t);typ.forEach((b,i)=>b.setAttribute('aria-pressed',i===t));}s=0;cur=null;play=auto=false;goal=null;btn.forEach((b,i)=>{b.hidden=!STEP[i];b.textContent=STEP[i]?(i+1)+' '+STEP[i][0]:'';});$('#rng').max=TOP()*100;$('#rng').setAttribute('aria-label',(KINDS[k]?.[t][0]||NAME[k])+' 진행');}
  // 코막힘과 콧물 사이를 바꿈
  const tilt=v=>{if(cam.up.distanceToSquared(v)<1e-10)return;cam.up.copy(v);ctl._quat.setFromUnitVectors(cam.up,V(0,1,0));ctl._quatInverse.copy(ctl._quat).invert();ctl.update();}; // 고개를 숙이면 화면의 위쪽을 바꾸어 머리가 기울어 보이게 함
- function mode(k){const r=k==='runny';sin?.leave?.();sin=null;airK=1;run=r;sinOn=k in EXT;STEP=STEPS[k];if(sinOn){sin=exts[k];if(!sin){sin=exts[k]=EXT[k]({M,dark,far,cam,ctl,swell,flow,tilt,bad,face:ghost.children[0].geometry,cilia:CIL[0],virus:{VG,VH,VMAT,VHM,VC}});root.add(sin.root,...sin.way);for(const m of sin.way){m.userData.at=q=>q===k;way.push(m);}}}if(sinOn){body(0,0);swell(0);way0='';$('#way').textContent='';}s=0;cur=null;play=auto=false;goal=null;btn.forEach((b,i)=>{b.hidden=!STEP[i];b.textContent=STEP[i]?(i+1)+' '+STEP[i][0]:'';});$('#rng').max=TOP()*100;$('#rng').setAttribute('aria-label',NAME[k]+' 진행');document.querySelectorAll('#motion [data-m]').forEach(e=>{e.hidden=!e.dataset.m.split(' ').includes(k);});}
+ function mode(k){const r=k==='runny';sin?.leave?.();sin=null;airK=1;run=r;sinOn=k in EXT;STEP=STEPS[k];if(sinOn){sin=exts[k];if(!sin){sin=exts[k]=EXT[k]({M,dark,far,cam,ctl,swell,flow,tilt,bad,face:ghost.children[0].geometry,cilia:CIL[0],virus:{VG,VH,VMAT,VHM,VC}});root.add(sin.root,...sin.way);for(const m of sin.way){m.userData.at=q=>q===k;way.push(m);}}}if(sinOn){body(0,0);swell(0);way0='';$('#way').textContent='';}$('#types').hidden=!KINDS[k];typ.forEach((b,i)=>{b.hidden=!KINDS[k]?.[i];b.textContent=KINDS[k]?.[i]?.[0]||'';});lay(k,0);document.querySelectorAll('#motion [data-m]').forEach(e=>{e.hidden=!e.dataset.m.split(' ').includes(k);});}
  function show(){const n=stepOf();$('#rng').value=s*100;$('#rng').setAttribute('aria-valuetext',STEP[n-1][0]);$('#play').textContent=play?'멈춤':s>=TOP()?'처음부터 재생':'재생';$('#breath').textContent=sinOn?breath?'움직임 멈추기':'움직이기':breath?'숨 멈추기':'숨 쉬기';$('#prev').disabled=s<=0;$('#next').disabled=s>=TOP();if(n!==cur){cur=n;btn.forEach((b,i)=>b.setAttribute('aria-pressed',i===n-1));$('#say').textContent=bi(STEP[n-1][1]);$('#ref').textContent='근거: '+STEP[n-1][2];}}
  // 휴대폰: 문구 길이가 단계마다 달라도 모델 화면의 크기가 바뀌지 않게, 가장 긴 문구의 높이를 비워 둠
- function reserve(){const p=$('#say'),t=p.textContent;p.style.minHeight='';if(!PHONE.matches||$('#motion').hidden)return;let h=0;for(const q of STEP){p.textContent=bi(q[1]);h=Math.max(h,p.offsetHeight);}p.textContent=t;p.style.minHeight=h+'px';}
+ function reserve(){const p=$('#say'),t=p.textContent;p.style.minHeight='';if(!PHONE.matches||$('#motion').hidden)return;let h=0;for(const q of KINDS[kind]?.flatMap(k=>k[1])||STEP){p.textContent=bi(q[1]);h=Math.max(h,p.offsetHeight);}p.textContent=t;p.style.minHeight=h+'px';}
  addEventListener('resize',reserve);
  function set(x){if(run&&!s&&x>0&&x<=1&&!slow){const t=Math.ceil(time/10)*10+.72+x*9;rest0+=t-time;time=t;}/* 바이러스가 들숨에 들어오도록 자극 단계는 들숨이 시작될 때 시작함 */s=x;if(s>.14&&!slow)rest0=Infinity;if(auto&&x>0){auto=false;look(true,1500);}if(sinOn){memo=null;sin.shape(s);sin.beat(time);far.value=1;}else{shape();beat(time);}untag();show();draw();}
  function jump(i){play=false;breath=!slow;if(slow)return set(i);goal=i;show();}
