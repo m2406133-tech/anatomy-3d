@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LO,SP,GEO} from './geo.js';
+import {TON} from './oral.js';
 import {createMotion,WAY,SINUS} from './motion.js';
 import {bi} from './names.js';
 // id: [group, 이름, 영문, 색, 설명[], 출처, 모식 여부]
@@ -22,7 +23,7 @@ hypopharynx:['인두와 편도','후두인두','Laryngopharynx, Hypopharynx',0xb
 tube:['인두와 편도','유스타키오관','Eustachian tube',0xc07be0,['얇지만 점막이 있어서 감기 때 비강처럼 붓고 좁아짐','기침, 재채기가 바이러스를 중이로 밀어 넣음 → 중이염'],'3강, 5강','모델에 없는 구조라 통로 모양으로 그려 넣었습니다. 기침과 재채기가 원인이라는 설명은 Part5의 내용이고, 감기약 강의록은 코를 세게 풀 때 분비물이 밀려갈 가능성을 말합니다.'],
 ear:['인두와 편도','중이 이소골','Auditory ossicles',0xf0e2b8,['유스타키오관의 반대쪽 끝','이 모델에서는 중이의 위치를 이소골로 표시'],'3강'],
 adenoid:['인두와 편도','인두편도','Pharyngeal tonsil, Adenoid',0xe07a52,['편도 4개(인두, 이관, 구개, 설편도) 중 하나','외부 물질과 가장 먼저 싸우는 면역기관'],'1강','모델에 없는 구조라 위치에 맞춰 그려 넣었습니다.'],
-tonsil:['인두와 편도','구개편도','Palatine tonsil',0xe8936f,['입을 벌렸을 때 보이는 편도','콧물과 기침 없이 목만 아프고 비대 → 세균성 인두염부터 생각하기'],'1강'],
+tonsil:['인두와 편도','구개편도','Palatine tonsil',0xe8936f,['입을 벌렸을 때 보이는 편도','콧물과 기침 없이 목만 아프고 비대 → 세균성 인두염부터 생각하기'],'1강','모델의 구개편도가 인두 바깥의 높은 자리에 있어, 감기약 강의록 PDF 35쪽 그림에 맞춰 연구개 아래 양옆으로 옮겼습니다.'],
 t_tub:['인두와 편도','이관편도','Tubal tonsil',0xf09a4a,['편도 4개(인두, 이관, 구개, 설편도) 중 하나','유스타키오관이 열리는 곳 옆에 위치'],'1강','모델에 없는 구조라 위치에 맞춰 그려 넣었습니다. 위치 설명은 해부학 보충입니다.'],
 t_ling:['인두와 편도','설편도','Lingual tonsil',0xf0a27c,['편도 4개(인두, 이관, 구개, 설편도) 중 하나','혀뿌리에 위치'],'1강','모델에 없는 구조라 혀뿌리 표면에 그려 넣었습니다. 위치 설명은 해부학 보충입니다.'],
 tongue:['인두와 편도','혀','Tongue',0xc4666e,['구인두와 후두개의 위치를 가늠하는 용도'],'해부학 보충'],
@@ -57,7 +58,7 @@ const PDF={s_max:'10, 79, 86',s_front:'79',s_eth:'79, 85',s_sph:'79',ostium:'84,
 const BONE=Object.keys(S).filter(k=>k.startsWith('b_')||k==='vomer'||k==='teeth');
 const PHAR=['nasopharynx','oropharynx','hypopharynx'], WALL=['mucosa',...PHAR]; // 얇은 벽
 const THROAT=['oropharynx','hypopharynx','t_tub','t_ling','tongue','epiglottis','larynx','vocal','trachea','b_mandible','b_hyoid'];
-const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','tear','n_tri','n_med','n_pons','n_para',...SINUS,...WAY],ostium:['skin','inferior','septum','vomer','tear','teeth','s_max','s_front','s_eth','s_sph','ostium',...WAY],rinse:['skin','inferior','septum','vomer','tear','teeth','s_max','s_front','s_eth','s_sph','ostium',...WAY],tube:['skin','septum','tube','ear',...WAY],epiglottitis:['skin','septum','teeth',...WAY],cough:['skin','septum','teeth','n_med','n_pons',...WAY]}; // 움직임 화면(코막힘, 콧물, 부비동 개구부)에 쓰는 구조
+const MOVE={motion:['skin','inferior','septum','vomer','n_sym','n_para',...WAY],runny:['skin','inferior','septum','vomer','tear','n_tri','n_med','n_pons','n_para',...SINUS,...WAY],ostium:['skin','inferior','septum','vomer','tear','teeth','s_max','s_front','s_eth','s_sph','ostium',...WAY],rinse:['skin','inferior','septum','vomer','tear','teeth','s_max','s_front','s_eth','s_sph','ostium',...WAY],tube:['skin','septum','tube','ear',...WAY],epiglottitis:['skin','septum','teeth',...WAY],pharyngitis:['skin','teeth','tonsil',...WAY],cough:['skin','septum','teeth','n_med','n_pons',...WAY]}; // 움직임 화면(코막힘, 콧물, 부비동 개구부)에 쓰는 구조
 const MID=['septum',...PHAR,'adenoid','t_ling','tongue','palate','epiglottis','larynx','trachea','n_med','n_pons','vomer','b_ethmoid','b_sphenoid','b_frontal','b_mandible','b_hyoid','skin']; // 가운데에 하나만 있는 구조
 const NERVE=Object.keys(S).filter(k=>k.startsWith('n_'));
 const $=q=>document.querySelector(q), stage=$('#stage'), PHONE=matchMedia('(max-width:700px),(max-height:500px)'); // page.html의 휴대폰 조건과 같아야 함
@@ -86,6 +87,8 @@ let count=0; function make(k,g){
  const e=new THREE.Mesh(g,l); e.visible=false; e.renderOrder=2*n+1; scene.add(e); return[o,e];}
 for(const k in S){const [p,f]=GEO[k],q=dec(p,Uint16Array),a=new Float32Array(q.length);
  for(let i=0;i<q.length;i++)a[i]=q[i]/65535*SP+LO[i%3];
+ // 구개편도: 모델에는 인두 바깥의 높은 자리에 있어, 연구개 아래 구인두의 양옆으로 옮김(감기약 강의록 PDF 35쪽 그림)
+ if(k==='tonsil')for(let i=0;i<a.length;i+=3){const d=Math.sign(a[i]);a[i]=d*(TON.x+(a[i]*d-2.775)/.365*TON.a);a[i+1]=TON.y+(a[i+1]-155.535)/.485*TON.b;a[i+2]=TON.z+(a[i+2]-2.955)/.465*TON.c;}
  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(a,3)); g.setIndex(new THREE.BufferAttribute(dec(f,Uint16Array),1)); g.computeVertexNormals();
  [M[k],LINE[k]]=make(k,g);}
 // 떼어 낸 조각: st.off['구조:쪽']에 옮긴 만큼을 둠. 쪽은 0 전체, -1 환자 오른쪽, 1 왼쪽. 아직 붙어 있을 때만 윤곽(ghost)을 비쳐 보이고, 떨어진 뒤에는 원래 자리와 이어 주는 선(tie)만 남김
@@ -132,7 +135,7 @@ const PRE={sinus(){st=NORMAL();st.hidden.push('mucosa','palate');st.faded.push(.
  nerve(){st=NORMAL();st.hidden=['skin','cartilage','septum','mucosa','nasopharynx','palate','ostium','tear','tube','ear','adenoid','tonsil','s_max','s_front','s_eth','s_sph',...THROAT];st.cut=true;view(V(1,.06,.3),V(-1,155.6,2.8),29);},
  face(){st=NORMAL();st.hidden=[...NERVE];st.faded=[];view(V(-.5,.08,1),V(0,155.5,4),50);},
  motion(n='motion'){st=NORMAL();st.motion=n;st.parts=[];st.hidden=Object.keys(S).filter(k=>!MOVE[n].includes(k));st.faded=['inferior','septum','vomer','tear','teeth',...n==='cough'?['n_med','n_pons']:[]];if(!tags)$('#tags').click();},
- runny(){PRE.motion('runny');},ostium(){PRE.motion('ostium');},rinse(){PRE.motion('rinse');},cough(){PRE.motion('cough');},tube(){PRE.motion('tube');},epiglottitis(){PRE.motion('epiglottitis');},
+ runny(){PRE.motion('runny');},ostium(){PRE.motion('ostium');},rinse(){PRE.motion('rinse');},cough(){PRE.motion('cough');},tube(){PRE.motion('tube');},epiglottitis(){PRE.motion('epiglottitis');},pharyngitis(){PRE.motion('pharyngitis');},
  bone(){st=NORMAL();st.faded=[];view(V(-.5,.08,1),V(0,155.5,4),50);}};
 function preset(n){if(st)save();$('#motion').hidden=!(n in MOVE);PRE[n]();document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pre===n));apply();if(st.motion)motion.start();}
 // 좌우로 있는 구조는 한쪽씩 숨김. 나머지 한쪽까지 숨기면 전체 숨김
